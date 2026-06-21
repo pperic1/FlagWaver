@@ -13,17 +13,29 @@ export default function AuxControlsPage() {
   const [isPaused, setIsPaused] = useState(false)
   const [isSecondPoleEnabled, setIsSecondPoleEnabled] = useState(false)
   const [isThirdPoleEnabled, setIsThirdPoleEnabled] = useState(false)
+  const [isFourthPoleEnabled, setIsFourthPoleEnabled] = useState(false)
+  const [isFifthPoleEnabled, setIsFifthPoleEnabled] = useState(false)
+  const [isSixthPoleEnabled, setIsSixthPoleEnabled] = useState(false)
   const [primaryScale, setPrimaryScale] = useState(1)
   const [secondaryScale, setSecondaryScale] = useState(1)
   const [tertiaryScale, setTertiaryScale] = useState(1)
+  const [fourthScale, setFourthScale] = useState(1)
+  const [fifthScale, setFifthScale] = useState(1)
+  const [sixthScale, setSixthScale] = useState(1)
   const [secondPoleDistance, setSecondPoleDistance] = useState(2)
   const [primaryFlagPosition, setPrimaryFlagPosition] = useState<FlagPosition>('raised')
   const [secondaryFlagPosition, setSecondaryFlagPosition] = useState<FlagPosition>('raised')
   const [tertiaryFlagPosition, setTertiaryFlagPosition] = useState<FlagPosition>('raised')
+  const [fourthFlagPosition, setFourthFlagPosition] = useState<FlagPosition>('raised')
+  const [fifthFlagPosition, setFifthFlagPosition] = useState<FlagPosition>('raised')
+  const [sixthFlagPosition, setSixthFlagPosition] = useState<FlagPosition>('raised')
   const [raiseDuration, setRaiseDuration] = useState(2)
   const [textureUrl, setTextureUrl] = useState<string | null>(null)
   const [secondTextureUrl, setSecondTextureUrl] = useState<string | null>(null)
   const [thirdTextureUrl, setThirdTextureUrl] = useState<string | null>(null)
+  const [fourthTextureUrl, setFourthTextureUrl] = useState<string | null>(null)
+  const [fifthTextureUrl, setFifthTextureUrl] = useState<string | null>(null)
+  const [sixthTextureUrl, setSixthTextureUrl] = useState<string | null>(null)
 
   // Helper to apply state from payload
   const applyState = (s: any) => {
@@ -31,17 +43,29 @@ export default function AuxControlsPage() {
     if (typeof s.isPaused === 'boolean') setIsPaused(s.isPaused)
     if (typeof s.isSecondPoleEnabled === 'boolean') setIsSecondPoleEnabled(s.isSecondPoleEnabled)
     if (typeof s.isThirdPoleEnabled === 'boolean') setIsThirdPoleEnabled(s.isThirdPoleEnabled)
+    if (typeof s.isFourthPoleEnabled === 'boolean') setIsFourthPoleEnabled(s.isFourthPoleEnabled)
+    if (typeof s.isFifthPoleEnabled === 'boolean') setIsFifthPoleEnabled(s.isFifthPoleEnabled)
+    if (typeof s.isSixthPoleEnabled === 'boolean') setIsSixthPoleEnabled(s.isSixthPoleEnabled)
     if (typeof s.primaryScale === 'number') setPrimaryScale(s.primaryScale)
     if (typeof s.secondaryScale === 'number') setSecondaryScale(s.secondaryScale)
     if (typeof s.tertiaryScale === 'number') setTertiaryScale(s.tertiaryScale)
+    if (typeof s.fourthScale === 'number') setFourthScale(s.fourthScale)
+    if (typeof s.fifthScale === 'number') setFifthScale(s.fifthScale)
+    if (typeof s.sixthScale === 'number') setSixthScale(s.sixthScale)
     if (typeof s.secondPoleDistance === 'number') setSecondPoleDistance(s.secondPoleDistance)
     if (s.primaryFlagPosition) setPrimaryFlagPosition(s.primaryFlagPosition)
     if (s.secondaryFlagPosition) setSecondaryFlagPosition(s.secondaryFlagPosition)
     if (s.tertiaryFlagPosition) setTertiaryFlagPosition(s.tertiaryFlagPosition)
+    if (s.fourthFlagPosition) setFourthFlagPosition(s.fourthFlagPosition)
+    if (s.fifthFlagPosition) setFifthFlagPosition(s.fifthFlagPosition)
+    if (s.sixthFlagPosition) setSixthFlagPosition(s.sixthFlagPosition)
     if (typeof s.raiseDuration === 'number') setRaiseDuration(s.raiseDuration)
     if (typeof s.textureUrl === 'string') setTextureUrl(s.textureUrl)
     if (typeof s.secondTextureUrl === 'string') setSecondTextureUrl(s.secondTextureUrl)
     if (typeof s.thirdTextureUrl === 'string') setThirdTextureUrl(s.thirdTextureUrl)
+    if (typeof s.fourthTextureUrl === 'string') setFourthTextureUrl(s.fourthTextureUrl)
+    if (typeof s.fifthTextureUrl === 'string') setFifthTextureUrl(s.fifthTextureUrl)
+    if (typeof s.sixthTextureUrl === 'string') setSixthTextureUrl(s.sixthTextureUrl)
     setReady(true)
   }
 
@@ -116,16 +140,25 @@ export default function AuxControlsPage() {
   const handleReset = () => post('reset')
   const handleSecondPoleToggle = (checked?: boolean) => post('setSecondPole', typeof checked === 'boolean' ? checked : !isSecondPoleEnabled)
   const handleThirdPoleToggle = (checked?: boolean) => post('setThirdPole', typeof checked === 'boolean' ? checked : !isThirdPoleEnabled)
+  const handleFourthPoleToggle = (checked?: boolean) => post('setFourthPole', typeof checked === 'boolean' ? checked : !isFourthPoleEnabled)
+  const handleFifthPoleToggle = (checked?: boolean) => post('setFifthPole', typeof checked === 'boolean' ? checked : !isFifthPoleEnabled)
+  const handleSixthPoleToggle = (checked?: boolean) => post('setSixthPole', typeof checked === 'boolean' ? checked : !isSixthPoleEnabled)
   const handlePrimaryScale = (v: number) => post('setPrimaryScale', v)
   const handleSecondaryScale = (v: number) => post('setSecondaryScale', v)
   const handleTertiaryScale = (v: number) => post('setTertiaryScale', v)
+  const handleFourthScale = (v: number) => post('setFourthScale', v)
+  const handleFifthScale = (v: number) => post('setFifthScale', v)
+  const handleSixthScale = (v: number) => post('setSixthScale', v)
   const handlePrimaryFlagPosition = (pos: FlagPosition) => post('setPrimaryFlagPosition', { pos, duration: raiseDuration })
   const handleSecondaryFlagPosition = (pos: FlagPosition) => post('setSecondaryFlagPosition', { pos, duration: raiseDuration })
   const handleTertiaryFlagPosition = (pos: FlagPosition) => post('setTertiaryFlagPosition', { pos, duration: raiseDuration })
+  const handleFourthFlagPosition = (pos: FlagPosition) => post('setFourthFlagPosition', { pos, duration: raiseDuration })
+  const handleFifthFlagPosition = (pos: FlagPosition) => post('setFifthFlagPosition', { pos, duration: raiseDuration })
+  const handleSixthFlagPosition = (pos: FlagPosition) => post('setSixthFlagPosition', { pos, duration: raiseDuration })
   const handleRaiseDuration = (v: number) => post('setRaiseDuration', v)
 
   // Image sending: try postMessage to opener with Blob, fallback to BroadcastChannel with processedImage
-  const sendImageToMain = async (slot: 'primary'|'secondary'|'tertiary', processed: ProcessedImage) => {
+  const sendImageToMain = async (slot: 'primary'|'secondary'|'tertiary'|'fourth'|'fifth'|'sixth', processed: ProcessedImage) => {
     try {
       if (typeof window !== 'undefined' && window.opener && window.opener !== window) {
         // convert dataUrl to blob then postMessage
@@ -158,6 +191,18 @@ export default function AuxControlsPage() {
     if (!processed) return
     sendImageToMain('tertiary', processed)
   }
+  const handleFourthImageChangeLocal = (processed: ProcessedImage | null) => {
+    if (!processed) return
+    sendImageToMain('fourth', processed)
+  }
+  const handleFifthImageChangeLocal = (processed: ProcessedImage | null) => {
+    if (!processed) return
+    sendImageToMain('fifth', processed)
+  }
+  const handleSixthImageChangeLocal = (processed: ProcessedImage | null) => {
+    if (!processed) return
+    sendImageToMain('sixth', processed)
+  }
 
   return (
     <div className="h-screen w-screen bg-background">
@@ -180,6 +225,12 @@ export default function AuxControlsPage() {
             onSecondImageChange={handleSecondImageChangeLocal}
             thirdImage={thirdTextureUrl}
             onThirdImageChange={handleThirdImageChangeLocal}
+            fourthImage={fourthTextureUrl}
+            onFourthImageChange={handleFourthImageChangeLocal}
+            fifthImage={fifthTextureUrl}
+            onFifthImageChange={handleFifthImageChangeLocal}
+            sixthImage={sixthTextureUrl}
+            onSixthImageChange={handleSixthImageChangeLocal}
             selectedPreset={null}
             onPresetSelect={() => {}}
             userPresets={[]}
@@ -187,23 +238,41 @@ export default function AuxControlsPage() {
             onLoadPreset={() => {}}
             isSecondPoleEnabled={isSecondPoleEnabled}
             isThirdPoleEnabled={isThirdPoleEnabled}
+            isFourthPoleEnabled={isFourthPoleEnabled}
+            isFifthPoleEnabled={isFifthPoleEnabled}
+            isSixthPoleEnabled={isSixthPoleEnabled}
             secondPoleDistance={secondPoleDistance}
             onSecondPoleToggle={handleSecondPoleToggle}
             onThirdPoleToggle={handleThirdPoleToggle}
+            onFourthPoleToggle={handleFourthPoleToggle}
+            onFifthPoleToggle={handleFifthPoleToggle}
+            onSixthPoleToggle={handleSixthPoleToggle}
             onSecondPoleDistanceChange={(v) => post('setSecondPoleDistance', v)}
             primaryScale={primaryScale}
             secondaryScale={secondaryScale}
             tertiaryScale={tertiaryScale}
+            fourthScale={fourthScale}
+            fifthScale={fifthScale}
+            sixthScale={sixthScale}
             onPrimaryScaleChange={handlePrimaryScale}
             onSecondaryScaleChange={handleSecondaryScale}
             onTertiaryScaleChange={handleTertiaryScale}
+            onFourthScaleChange={handleFourthScale}
+            onFifthScaleChange={handleFifthScale}
+            onSixthScaleChange={handleSixthScale}
             primaryFlagPosition={primaryFlagPosition}
             secondaryFlagPosition={secondaryFlagPosition}
             tertiaryFlagPosition={tertiaryFlagPosition}
+            fourthFlagPosition={fourthFlagPosition}
+            fifthFlagPosition={fifthFlagPosition}
+            sixthFlagPosition={sixthFlagPosition}
             raiseDuration={raiseDuration}
             onPrimaryFlagPositionChange={handlePrimaryFlagPosition}
             onSecondaryFlagPositionChange={handleSecondaryFlagPosition}
             onTertiaryFlagPositionChange={handleTertiaryFlagPosition}
+            onFourthFlagPositionChange={handleFourthFlagPosition}
+            onFifthFlagPositionChange={handleFifthFlagPosition}
+            onSixthFlagPositionChange={handleSixthFlagPosition}
             onRaiseDurationChange={handleRaiseDuration}
             backend={'WebGL'}
           />

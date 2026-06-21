@@ -5,6 +5,9 @@ const STORAGE_KEYS = {
   IMAGE: 'flag-sim-image',
   IMAGE_SECONDARY: 'flag-sim-image-secondary',
   IMAGE_TERTIARY: 'flag-sim-image-tertiary',
+  IMAGE_FOURTH: 'flag-sim-image-fourth',
+  IMAGE_FIFTH: 'flag-sim-image-fifth',
+  IMAGE_SIXTH: 'flag-sim-image-sixth',
   PRESET: 'flag-sim-preset',
   USER_PRESETS: 'flag-sim-user-presets'
 }
@@ -18,6 +21,12 @@ export interface StoredSettings {
   secondaryScale?: number
   thirdPoleEnabled?: boolean
   tertiaryScale?: number
+  fourthPoleEnabled?: boolean
+  fifthPoleEnabled?: boolean
+  sixthPoleEnabled?: boolean
+  fourthScale?: number
+  fifthScale?: number
+  sixthScale?: number
 }
 
 export interface LayoutSettings {
@@ -27,6 +36,12 @@ export interface LayoutSettings {
   secondaryScale: number
   thirdPoleEnabled: boolean
   tertiaryScale: number
+  fourthPoleEnabled: boolean
+  fifthPoleEnabled: boolean
+  sixthPoleEnabled: boolean
+  fourthScale: number
+  fifthScale: number
+  sixthScale: number
 }
 
 /**
@@ -46,7 +61,13 @@ export function saveSettings(
       primaryScale: layoutSettings?.primaryScale,
       secondaryScale: layoutSettings?.secondaryScale,
       thirdPoleEnabled: layoutSettings?.thirdPoleEnabled,
-      tertiaryScale: layoutSettings?.tertiaryScale
+      tertiaryScale: layoutSettings?.tertiaryScale,
+      fourthPoleEnabled: layoutSettings?.fourthPoleEnabled,
+      fifthPoleEnabled: layoutSettings?.fifthPoleEnabled,
+      sixthPoleEnabled: layoutSettings?.sixthPoleEnabled,
+      fourthScale: layoutSettings?.fourthScale,
+      fifthScale: layoutSettings?.fifthScale,
+      sixthScale: layoutSettings?.sixthScale
     }
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(data))
   } catch (error) {
@@ -71,7 +92,13 @@ export function loadSettings(): StoredSettings | null {
         primaryScale: parsed.primaryScale,
         secondaryScale: parsed.secondaryScale,
         thirdPoleEnabled: parsed.thirdPoleEnabled,
-        tertiaryScale: parsed.tertiaryScale
+        tertiaryScale: parsed.tertiaryScale,
+        fourthPoleEnabled: parsed.fourthPoleEnabled,
+        fifthPoleEnabled: parsed.fifthPoleEnabled,
+        sixthPoleEnabled: parsed.sixthPoleEnabled,
+        fourthScale: parsed.fourthScale,
+        fifthScale: parsed.fifthScale,
+        sixthScale: parsed.sixthScale
       }
     }
   } catch (error) {
@@ -84,16 +111,20 @@ export function loadSettings(): StoredSettings | null {
  * Save flag image as base64 to localStorage
  * Note: Large images may exceed localStorage limits (~5MB)
  */
-export function saveImage(dataUrl: string, slot: 'primary' | 'secondary' | 'tertiary' = 'primary'): boolean {
+export function saveImage(dataUrl: string, slot: 'primary' | 'secondary' | 'tertiary' | 'fourth' | 'fifth' | 'sixth' = 'primary'): boolean {
   try {
     // Check approximate size (base64 is ~33% larger than binary)
     if (dataUrl.length > 4 * 1024 * 1024) { // ~4MB limit
       console.warn('Image too large for localStorage')
       return false
     }
-    const key = slot === 'tertiary'
-      ? STORAGE_KEYS.IMAGE_TERTIARY
-      : slot === 'secondary' ? STORAGE_KEYS.IMAGE_SECONDARY : STORAGE_KEYS.IMAGE
+    const key = 
+      slot === 'tertiary' ? STORAGE_KEYS.IMAGE_TERTIARY :
+      slot === 'secondary' ? STORAGE_KEYS.IMAGE_SECONDARY :
+      slot === 'fourth' ? STORAGE_KEYS.IMAGE_FOURTH :
+      slot === 'fifth' ? STORAGE_KEYS.IMAGE_FIFTH :
+      slot === 'sixth' ? STORAGE_KEYS.IMAGE_SIXTH :
+      STORAGE_KEYS.IMAGE
     localStorage.setItem(key, dataUrl)
     return true
   } catch (error) {
@@ -105,11 +136,15 @@ export function saveImage(dataUrl: string, slot: 'primary' | 'secondary' | 'tert
 /**
  * Load flag image from localStorage
  */
-export function loadImage(slot: 'primary' | 'secondary' | 'tertiary' = 'primary'): string | null {
+export function loadImage(slot: 'primary' | 'secondary' | 'tertiary' | 'fourth' | 'fifth' | 'sixth' = 'primary'): string | null {
   try {
-    const key = slot === 'tertiary'
-      ? STORAGE_KEYS.IMAGE_TERTIARY
-      : slot === 'secondary' ? STORAGE_KEYS.IMAGE_SECONDARY : STORAGE_KEYS.IMAGE
+    const key = 
+      slot === 'tertiary' ? STORAGE_KEYS.IMAGE_TERTIARY :
+      slot === 'secondary' ? STORAGE_KEYS.IMAGE_SECONDARY :
+      slot === 'fourth' ? STORAGE_KEYS.IMAGE_FOURTH :
+      slot === 'fifth' ? STORAGE_KEYS.IMAGE_FIFTH :
+      slot === 'sixth' ? STORAGE_KEYS.IMAGE_SIXTH :
+      STORAGE_KEYS.IMAGE
     return localStorage.getItem(key)
   } catch (error) {
     console.warn('Failed to load image:', error)
@@ -120,11 +155,15 @@ export function loadImage(slot: 'primary' | 'secondary' | 'tertiary' = 'primary'
 /**
  * Clear saved image from localStorage
  */
-export function clearImage(slot: 'primary' | 'secondary' | 'tertiary' = 'primary'): void {
+export function clearImage(slot: 'primary' | 'secondary' | 'tertiary' | 'fourth' | 'fifth' | 'sixth' = 'primary'): void {
   try {
-    const key = slot === 'tertiary'
-      ? STORAGE_KEYS.IMAGE_TERTIARY
-      : slot === 'secondary' ? STORAGE_KEYS.IMAGE_SECONDARY : STORAGE_KEYS.IMAGE
+    const key = 
+      slot === 'tertiary' ? STORAGE_KEYS.IMAGE_TERTIARY :
+      slot === 'secondary' ? STORAGE_KEYS.IMAGE_SECONDARY :
+      slot === 'fourth' ? STORAGE_KEYS.IMAGE_FOURTH :
+      slot === 'fifth' ? STORAGE_KEYS.IMAGE_FIFTH :
+      slot === 'sixth' ? STORAGE_KEYS.IMAGE_SIXTH :
+      STORAGE_KEYS.IMAGE
     localStorage.removeItem(key)
   } catch (error) {
     console.warn('Failed to clear image:', error)

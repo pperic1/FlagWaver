@@ -16,21 +16,36 @@ interface FlagSceneProps {
   textureUrl: string | null
   secondTextureUrl: string | null
   thirdTextureUrl: string | null
+  fourthTextureUrl: string | null
+  fifthTextureUrl: string | null
+  sixthTextureUrl: string | null
   /** Optional independent width for the secondary flag (uses primary width when null). */
   secondaryWidth?: number | null
   tertiaryWidth?: number | null
+  fourthWidth?: number | null
+  fifthWidth?: number | null
+  sixthWidth?: number | null
   isSecondPoleEnabled: boolean
   isThirdPoleEnabled: boolean
+  isFourthPoleEnabled: boolean
+  isFifthPoleEnabled: boolean
+  isSixthPoleEnabled: boolean
   secondPoleDistance: number
   /** Per-flag size scale (0.5..1). Top edge stays fixed. */
   primaryScale?: number
   secondaryScale?: number
   tertiaryScale?: number
+  fourthScale?: number
+  fifthScale?: number
+  sixthScale?: number
   isPaused: boolean
   resetTrigger: number
   primaryRaiseCommand: FlagPositionCommand | null
   secondaryRaiseCommand: FlagPositionCommand | null
   tertiaryRaiseCommand: FlagPositionCommand | null
+  fourthRaiseCommand: FlagPositionCommand | null
+  fifthRaiseCommand: FlagPositionCommand | null
+  sixthRaiseCommand: FlagPositionCommand | null
   onBackendChange?: (backend: 'WebGPU' | 'WebGL') => void
 }
 
@@ -91,19 +106,34 @@ export function FlagScene({
   textureUrl,
   secondTextureUrl,
   thirdTextureUrl,
+  fourthTextureUrl,
+  fifthTextureUrl,
+  sixthTextureUrl,
   secondaryWidth,
   tertiaryWidth,
+  fourthWidth,
+  fifthWidth,
+  sixthWidth,
   isSecondPoleEnabled,
   isThirdPoleEnabled,
+  isFourthPoleEnabled,
+  isFifthPoleEnabled,
+  isSixthPoleEnabled,
   secondPoleDistance,
   primaryScale = 1,
   secondaryScale = 1,
   tertiaryScale = 1,
+  fourthScale = 1,
+  fifthScale = 1,
+  sixthScale = 1,
   isPaused,
   resetTrigger,
   primaryRaiseCommand,
   secondaryRaiseCommand,
   tertiaryRaiseCommand,
+  fourthRaiseCommand,
+  fifthRaiseCommand,
+  sixthRaiseCommand,
   onBackendChange
 }: FlagSceneProps) {
   const poleHeight = getPoleHeight(params.height)
@@ -119,12 +149,22 @@ export function FlagScene({
   const secondaryGroupY = fullTopY - topAttachY(secondaryClothH)
   const tertiaryClothH = params.height * tertiaryScale
   const tertiaryGroupY = fullTopY - topAttachY(tertiaryClothH)
-  // Third pole is placed using the same spacing as the second pole, so the
-  // distance between poles 2 and 3 matches the distance between poles 1 and 2.
+  const fourthClothH = params.height * fourthScale
+  const fourthGroupY = fullTopY - topAttachY(fourthClothH)
+  const fifthClothH = params.height * fifthScale
+  const fifthGroupY = fullTopY - topAttachY(fifthClothH)
+  const sixthClothH = params.height * sixthScale
+  const sixthGroupY = fullTopY - topAttachY(sixthClothH)
+  // Poles positioned at regular intervals along Z axis
   const thirdPoleZ = -secondPoleDistance * 2
-  // Only the secondary pole counts as "extra" for collisions/awareness when
-  // the third pole isn't enabled.
+  const fourthPoleZ = -secondPoleDistance * 3
+  const fifthPoleZ = -secondPoleDistance * 4
+  const sixthPoleZ = -secondPoleDistance * 5
+  // Show poles based on enabled state and whether preceding poles are enabled
   const showThirdPole = isSecondPoleEnabled && isThirdPoleEnabled
+  const showFourthPole = isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled
+  const showFifthPole = isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled
+  const showSixthPole = isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled
   const controlsRef = useRef<{
     object: { position: { x: number; y: number; z: number } }
     target: { x: number; y: number; z: number }
@@ -134,7 +174,13 @@ export function FlagScene({
       loadInitialCameraView([
         params.width / 2,
         0,
-        showThirdPole
+        showSixthPole
+          ? sixthPoleZ / 2
+          : showFifthPole
+          ? fifthPoleZ / 2
+          : showFourthPole
+          ? fourthPoleZ / 2
+          : showThirdPole
           ? thirdPoleZ / 2
           : isSecondPoleEnabled ? -secondPoleDistance / 2 : 0
       ]),
@@ -370,6 +416,123 @@ export function FlagScene({
                     isPaused={isPaused}
                     resetTrigger={resetTrigger}
                     raiseCommand={tertiaryRaiseCommand}
+                  />
+                </group>
+              )}
+              <Flagpole height={poleHeight} flagHeight={params.height} />
+            </group>
+          )
+        })()}
+
+        {showFourthPole && (() => {
+          const baseFourthWidth = fourthWidth != null && fourthWidth !== params.width
+            ? fourthWidth
+            : params.width
+          const scaledPoleRadiusFourth = params.poleRadius * fourthScale
+          const extraPoles: { x: number; z: number; radius: number }[] = [
+            { x: 0, z: -fourthPoleZ, radius: scaledPoleRadiusFourth },
+            { x: 0, z: -secondPoleDistance - fourthPoleZ, radius: scaledPoleRadiusFourth },
+            { x: 0, z: -thirdPoleZ - fourthPoleZ, radius: scaledPoleRadiusFourth }
+          ]
+          return (
+            <group position={[0, 0, fourthPoleZ]}>
+              {fourthTextureUrl && (
+                <group position={[0, fourthGroupY, 0]}>
+                  <ClothMesh
+                    params={{
+                      ...params,
+                      width: baseFourthWidth * fourthScale,
+                      height: fourthClothH,
+                      poleRadius: scaledPoleRadiusFourth,
+                      selfCollisionDistance: params.selfCollisionDistance * fourthScale,
+                      fullHeight: params.height,
+                      worldYOffset: fourthGroupY,
+                      seed: 4,
+                      extraPoles
+                    }}
+                    textureUrl={fourthTextureUrl}
+                    isPaused={isPaused}
+                    resetTrigger={resetTrigger}
+                    raiseCommand={fourthRaiseCommand}
+                  />
+                </group>
+              )}
+              <Flagpole height={poleHeight} flagHeight={params.height} />
+            </group>
+          )
+        })()}
+
+        {showFifthPole && (() => {
+          const baseFifthWidth = fifthWidth != null && fifthWidth !== params.width
+            ? fifthWidth
+            : params.width
+          const scaledPoleRadiusFifth = params.poleRadius * fifthScale
+          const extraPoles: { x: number; z: number; radius: number }[] = [
+            { x: 0, z: -fifthPoleZ, radius: scaledPoleRadiusFifth },
+            { x: 0, z: -secondPoleDistance - fifthPoleZ, radius: scaledPoleRadiusFifth },
+            { x: 0, z: -thirdPoleZ - fifthPoleZ, radius: scaledPoleRadiusFifth },
+            { x: 0, z: -fourthPoleZ - fifthPoleZ, radius: scaledPoleRadiusFifth }
+          ]
+          return (
+            <group position={[0, 0, fifthPoleZ]}>
+              {fifthTextureUrl && (
+                <group position={[0, fifthGroupY, 0]}>
+                  <ClothMesh
+                    params={{
+                      ...params,
+                      width: baseFifthWidth * fifthScale,
+                      height: fifthClothH,
+                      poleRadius: scaledPoleRadiusFifth,
+                      selfCollisionDistance: params.selfCollisionDistance * fifthScale,
+                      fullHeight: params.height,
+                      worldYOffset: fifthGroupY,
+                      seed: 5,
+                      extraPoles
+                    }}
+                    textureUrl={fifthTextureUrl}
+                    isPaused={isPaused}
+                    resetTrigger={resetTrigger}
+                    raiseCommand={fifthRaiseCommand}
+                  />
+                </group>
+              )}
+              <Flagpole height={poleHeight} flagHeight={params.height} />
+            </group>
+          )
+        })()}
+
+        {showSixthPole && (() => {
+          const baseSixthWidth = sixthWidth != null && sixthWidth !== params.width
+            ? sixthWidth
+            : params.width
+          const scaledPoleRadiusSixth = params.poleRadius * sixthScale
+          const extraPoles: { x: number; z: number; radius: number }[] = [
+            { x: 0, z: -sixthPoleZ, radius: scaledPoleRadiusSixth },
+            { x: 0, z: -secondPoleDistance - sixthPoleZ, radius: scaledPoleRadiusSixth },
+            { x: 0, z: -thirdPoleZ - sixthPoleZ, radius: scaledPoleRadiusSixth },
+            { x: 0, z: -fourthPoleZ - sixthPoleZ, radius: scaledPoleRadiusSixth },
+            { x: 0, z: -fifthPoleZ - sixthPoleZ, radius: scaledPoleRadiusSixth }
+          ]
+          return (
+            <group position={[0, 0, sixthPoleZ]}>
+              {sixthTextureUrl && (
+                <group position={[0, sixthGroupY, 0]}>
+                  <ClothMesh
+                    params={{
+                      ...params,
+                      width: baseSixthWidth * sixthScale,
+                      height: sixthClothH,
+                      poleRadius: scaledPoleRadiusSixth,
+                      selfCollisionDistance: params.selfCollisionDistance * sixthScale,
+                      fullHeight: params.height,
+                      worldYOffset: sixthGroupY,
+                      seed: 6,
+                      extraPoles
+                    }}
+                    textureUrl={sixthTextureUrl}
+                    isPaused={isPaused}
+                    resetTrigger={resetTrigger}
+                    raiseCommand={sixthRaiseCommand}
                   />
                 </group>
               )}
