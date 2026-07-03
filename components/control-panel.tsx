@@ -100,6 +100,7 @@ interface ControlPanelProps {
   onFourthFlagPositionChange: (position: FlagPosition) => void
   onFifthFlagPositionChange: (position: FlagPosition) => void
   onSixthFlagPositionChange: (position: FlagPosition) => void
+  onAllFlagsPositionChange: (position: FlagPosition) => void
   onRaiseDurationChange: (duration: number) => void
   backend: 'WebGPU' | 'WebGL'
 }
@@ -203,6 +204,7 @@ export function ControlPanel({
   onFourthFlagPositionChange,
   onFifthFlagPositionChange,
   onSixthFlagPositionChange,
+  onAllFlagsPositionChange,
   onRaiseDurationChange,
   backend
 }: ControlPanelProps) {
@@ -237,6 +239,14 @@ export function ControlPanel({
     { value: 'half-mast', label: 'Half-Mast' },
     { value: 'lowered', label: 'Lowered' }
   ]
+
+  const activeFlagCount = 1
+    + (isSecondPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled ? 1 : 0)
+  const showBulkPositionControls = activeFlagCount > 1
 
   return (
     <div className="h-full min-h-0 flex flex-col bg-card border-l border-border">
@@ -282,14 +292,14 @@ export function ControlPanel({
 
           <div className="space-y-3 p-3 rounded-lg bg-muted/50 border border-border">
             <Label className="text-sm font-medium">Flag Position</Label>
-            {isSecondPoleEnabled && (
+            {showBulkPositionControls && (
               <div className="space-y-2">
                 <Label className="text-xs text-muted-foreground">All Flags</Label>
                 <div className="grid grid-cols-3 gap-2">
                   {flagPositionOptions.map(option => (
                     <Button
                       key={`all-${option.value}`}
-                      variant={allFlagsPosition === option.value ? 'default' : 'secondary'}
+                      variant="secondary"
                       size="sm"
                       onClick={() => onAllFlagsPositionChange(option.value)}
                       className="px-2"

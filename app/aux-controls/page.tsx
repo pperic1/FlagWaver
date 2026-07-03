@@ -155,6 +155,15 @@ export default function AuxControlsPage() {
   const handleFourthFlagPosition = (pos: FlagPosition) => post('setFourthFlagPosition', { pos, duration: raiseDuration })
   const handleFifthFlagPosition = (pos: FlagPosition) => post('setFifthFlagPosition', { pos, duration: raiseDuration })
   const handleSixthFlagPosition = (pos: FlagPosition) => post('setSixthFlagPosition', { pos, duration: raiseDuration })
+  const handleAllFlagsPosition = (pos: FlagPosition) => {
+    setPrimaryFlagPosition(pos)
+    if (isSecondPoleEnabled) setSecondaryFlagPosition(pos)
+    if (isSecondPoleEnabled && isThirdPoleEnabled) setTertiaryFlagPosition(pos)
+    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled) setFourthFlagPosition(pos)
+    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled) setFifthFlagPosition(pos)
+    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled) setSixthFlagPosition(pos)
+    post('setAllFlagsPosition', pos)
+  }
   const handleRaiseDuration = (v: number) => post('setRaiseDuration', v)
 
   // Image sending: try postMessage to opener with Blob, fallback to BroadcastChannel with processedImage
@@ -273,6 +282,7 @@ export default function AuxControlsPage() {
             onFourthFlagPositionChange={handleFourthFlagPosition}
             onFifthFlagPositionChange={handleFifthFlagPosition}
             onSixthFlagPositionChange={handleSixthFlagPosition}
+            onAllFlagsPositionChange={handleAllFlagsPosition}
             onRaiseDurationChange={handleRaiseDuration}
             backend={'WebGL'}
           />
