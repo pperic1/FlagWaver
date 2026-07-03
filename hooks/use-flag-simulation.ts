@@ -22,11 +22,17 @@ export function useFlagSimulation() {
   const [textureUrl, setTextureUrl] = useState<string | null>(null)
   const [secondTextureUrl, setSecondTextureUrl] = useState<string | null>(null)
   const [thirdTextureUrl, setThirdTextureUrl] = useState<string | null>(null)
+  const [fourthTextureUrl, setFourthTextureUrl] = useState<string | null>(null)
+  const [fifthTextureUrl, setFifthTextureUrl] = useState<string | null>(null)
+  const [sixthTextureUrl, setSixthTextureUrl] = useState<string | null>(null)
   // Independent aspect ratio for the secondary flag (width / height).
   // null means "fall back to the primary flag's width" so behaviour is
   // unchanged when no secondary image has been picked.
   const [secondaryAspect, setSecondaryAspect] = useState<number | null>(null)
   const [tertiaryAspect, setTertiaryAspect] = useState<number | null>(null)
+  const [fourthAspect, setFourthAspect] = useState<number | null>(null)
+  const [fifthAspect, setFifthAspect] = useState<number | null>(null)
+  const [sixthAspect, setSixthAspect] = useState<number | null>(null)
   const [isPaused, setIsPaused] = useState(false)
   const [resetTrigger, setResetTrigger] = useState(0)
   const [selectedPreset, setSelectedPreset] = useState<string | null>('Nylon')
@@ -34,21 +40,33 @@ export function useFlagSimulation() {
   const [isInitialized, setIsInitialized] = useState(false)
   const [isSecondPoleEnabled, setIsSecondPoleEnabled] = useState(false)
   const [isThirdPoleEnabled, setIsThirdPoleEnabled] = useState(false)
+  const [isFourthPoleEnabled, setIsFourthPoleEnabled] = useState(false)
+  const [isFifthPoleEnabled, setIsFifthPoleEnabled] = useState(false)
+  const [isSixthPoleEnabled, setIsSixthPoleEnabled] = useState(false)
   const [secondPoleDistance, setSecondPoleDistance] = useState(2)
   // Per-flag size scale (0.5..1). Reduces width and height while keeping
   // the cloth's top edge at the same world Y as the full-size flag.
   const [primaryScale, setPrimaryScale] = useState(1)
   const [secondaryScale, setSecondaryScale] = useState(1)
   const [tertiaryScale, setTertiaryScale] = useState(1)
+  const [fourthScale, setFourthScale] = useState(1)
+  const [fifthScale, setFifthScale] = useState(1)
+  const [sixthScale, setSixthScale] = useState(1)
   
   // Flag raising state
   const [primaryFlagPosition, setPrimaryFlagPosition] = useState<FlagPosition>('raised')
   const [secondaryFlagPosition, setSecondaryFlagPosition] = useState<FlagPosition>('raised')
   const [tertiaryFlagPosition, setTertiaryFlagPosition] = useState<FlagPosition>('raised')
+  const [fourthFlagPosition, setFourthFlagPosition] = useState<FlagPosition>('raised')
+  const [fifthFlagPosition, setFifthFlagPosition] = useState<FlagPosition>('raised')
+  const [sixthFlagPosition, setSixthFlagPosition] = useState<FlagPosition>('raised')
   const [raiseDuration, setRaiseDuration] = useState(6) // seconds
   const [primaryRaiseCommand, setPrimaryRaiseCommand] = useState<FlagPositionCommand | null>(null)
   const [secondaryRaiseCommand, setSecondaryRaiseCommand] = useState<FlagPositionCommand | null>(null)
   const [tertiaryRaiseCommand, setTertiaryRaiseCommand] = useState<FlagPositionCommand | null>(null)
+  const [fourthRaiseCommand, setFourthRaiseCommand] = useState<FlagPositionCommand | null>(null)
+  const [fifthRaiseCommand, setFifthRaiseCommand] = useState<FlagPositionCommand | null>(null)
+  const [sixthRaiseCommand, setSixthRaiseCommand] = useState<FlagPositionCommand | null>(null)
 
   const applyImageAspectRatio = useCallback((width: number, height: number) => {
     if (height <= 0) return
@@ -76,6 +94,24 @@ export function useFlagSimulation() {
     setTertiaryAspect(Math.min(3, Math.max(0.5, aspect)))
   }, [])
 
+  const recordFourthAspect = useCallback((width: number, height: number) => {
+    if (height <= 0) return
+    const aspect = width / height
+    setFourthAspect(Math.min(3, Math.max(0.5, aspect)))
+  }, [])
+
+  const recordFifthAspect = useCallback((width: number, height: number) => {
+    if (height <= 0) return
+    const aspect = width / height
+    setFifthAspect(Math.min(3, Math.max(0.5, aspect)))
+  }, [])
+
+  const recordSixthAspect = useCallback((width: number, height: number) => {
+    if (height <= 0) return
+    const aspect = width / height
+    setSixthAspect(Math.min(3, Math.max(0.5, aspect)))
+  }, [])
+
   // Load saved state on mount
   useEffect(() => {
     // Load settings
@@ -85,10 +121,16 @@ export function useFlagSimulation() {
       setSelectedPreset(savedSettings.presetName)
       setIsSecondPoleEnabled(savedSettings.secondPoleEnabled ?? false)
       setIsThirdPoleEnabled(savedSettings.thirdPoleEnabled ?? false)
+      setIsFourthPoleEnabled(savedSettings.fourthPoleEnabled ?? false)
+      setIsFifthPoleEnabled(savedSettings.fifthPoleEnabled ?? false)
+      setIsSixthPoleEnabled(savedSettings.sixthPoleEnabled ?? false)
       setSecondPoleDistance(savedSettings.secondPoleDistance ?? 2)
       setPrimaryScale(savedSettings.primaryScale ?? 1)
       setSecondaryScale(savedSettings.secondaryScale ?? 1)
       setTertiaryScale(savedSettings.tertiaryScale ?? 1)
+      setFourthScale(savedSettings.fourthScale ?? 1)
+      setFifthScale(savedSettings.fifthScale ?? 1)
+      setSixthScale(savedSettings.sixthScale ?? 1)
     } else {
       // Apply default preset
       const defaultPreset = CLOTH_PRESETS.find(p => p.name === 'Nylon')
@@ -137,6 +179,30 @@ export function useFlagSimulation() {
         })
     }
 
+    const savedFourthImage = loadImage('fourth')
+    if (savedFourthImage) {
+      setFourthTextureUrl(savedFourthImage)
+      getImageDimensions(savedFourthImage)
+        .then(({ width, height }) => recordFourthAspect(width, height))
+        .catch(() => {})
+    }
+
+    const savedFifthImage = loadImage('fifth')
+    if (savedFifthImage) {
+      setFifthTextureUrl(savedFifthImage)
+      getImageDimensions(savedFifthImage)
+        .then(({ width, height }) => recordFifthAspect(width, height))
+        .catch(() => {})
+    }
+
+    const savedSixthImage = loadImage('sixth')
+    if (savedSixthImage) {
+      setSixthTextureUrl(savedSixthImage)
+      getImageDimensions(savedSixthImage)
+        .then(({ width, height }) => recordSixthAspect(width, height))
+        .catch(() => {})
+    }
+
     // Load user presets
     const savedUserPresets = loadUserPresets()
     if (savedUserPresets.length > 0) {
@@ -144,7 +210,7 @@ export function useFlagSimulation() {
     }
 
     setIsInitialized(true)
-  }, [applyImageAspectRatio, recordSecondaryAspect, recordTertiaryAspect])
+  }, [applyImageAspectRatio, recordSecondaryAspect, recordTertiaryAspect, recordFourthAspect, recordFifthAspect, recordSixthAspect])
 
   // Save settings when params or preset changes
   useEffect(() => {
@@ -155,10 +221,16 @@ export function useFlagSimulation() {
         primaryScale,
         secondaryScale,
         thirdPoleEnabled: isThirdPoleEnabled,
-        tertiaryScale
+        tertiaryScale,
+        fourthPoleEnabled: isFourthPoleEnabled,
+        fourthScale,
+        fifthPoleEnabled: isFifthPoleEnabled,
+        fifthScale,
+        sixthPoleEnabled: isSixthPoleEnabled,
+        sixthScale
       })
     }
-  }, [params, selectedPreset, isSecondPoleEnabled, secondPoleDistance, primaryScale, secondaryScale, isThirdPoleEnabled, tertiaryScale, isInitialized])
+  }, [params, selectedPreset, isSecondPoleEnabled, secondPoleDistance, primaryScale, secondaryScale, isThirdPoleEnabled, tertiaryScale, isFourthPoleEnabled, fourthScale, isFifthPoleEnabled, fifthScale, isSixthPoleEnabled, sixthScale, isInitialized])
 
   // Update params
   const updateParams = useCallback((newParams: Partial<ClothParams>) => {
@@ -216,6 +288,45 @@ export function useFlagSimulation() {
     }
   }, [recordTertiaryAspect])
 
+  const handleFourthImageChange = useCallback((image: ProcessedImage | null) => {
+    if (image) {
+      setFourthTextureUrl(image.dataUrl)
+      recordFourthAspect(image.width, image.height)
+      const saved = saveImage(image.dataUrl, 'fourth')
+      if (!saved) console.warn('Image too large to save to localStorage')
+    } else {
+      clearImage('fourth')
+      setFourthTextureUrl(null)
+      setFourthAspect(null)
+    }
+  }, [recordFourthAspect])
+
+  const handleFifthImageChange = useCallback((image: ProcessedImage | null) => {
+    if (image) {
+      setFifthTextureUrl(image.dataUrl)
+      recordFifthAspect(image.width, image.height)
+      const saved = saveImage(image.dataUrl, 'fifth')
+      if (!saved) console.warn('Image too large to save to localStorage')
+    } else {
+      clearImage('fifth')
+      setFifthTextureUrl(null)
+      setFifthAspect(null)
+    }
+  }, [recordFifthAspect])
+
+  const handleSixthImageChange = useCallback((image: ProcessedImage | null) => {
+    if (image) {
+      setSixthTextureUrl(image.dataUrl)
+      recordSixthAspect(image.width, image.height)
+      const saved = saveImage(image.dataUrl, 'sixth')
+      if (!saved) console.warn('Image too large to save to localStorage')
+    } else {
+      clearImage('sixth')
+      setSixthTextureUrl(null)
+      setSixthAspect(null)
+    }
+  }, [recordSixthAspect])
+
   // Toggle pause
   const togglePause = useCallback(() => {
     setIsPaused(prev => !prev)
@@ -227,6 +338,9 @@ export function useFlagSimulation() {
     setPrimaryFlagPosition('raised')
     setSecondaryFlagPosition('raised')
     setTertiaryFlagPosition('raised')
+    setFourthFlagPosition('raised')
+    setFifthFlagPosition('raised')
+    setSixthFlagPosition('raised')
   }, [])
 
   // Select preset
@@ -288,12 +402,39 @@ export function useFlagSimulation() {
     setTertiaryRaiseCommand({ position, duration: raiseDuration, trigger: Date.now() })
   }, [raiseDuration])
 
+  const setFourthFlagPositionAndRaise = useCallback((position: FlagPosition) => {
+    setFourthFlagPosition(position)
+    setFourthRaiseCommand({ position, duration: raiseDuration, trigger: Date.now() })
+  }, [raiseDuration])
+
+  const setFifthFlagPositionAndRaise = useCallback((position: FlagPosition) => {
+    setFifthFlagPosition(position)
+    setFifthRaiseCommand({ position, duration: raiseDuration, trigger: Date.now() })
+  }, [raiseDuration])
+
+  const setSixthFlagPositionAndRaise = useCallback((position: FlagPosition) => {
+    setSixthFlagPosition(position)
+    setSixthRaiseCommand({ position, duration: raiseDuration, trigger: Date.now() })
+  }, [raiseDuration])
+
   const toggleSecondPoleEnabled = useCallback(() => {
     setIsSecondPoleEnabled(prev => !prev)
   }, [])
 
   const toggleThirdPoleEnabled = useCallback(() => {
     setIsThirdPoleEnabled(prev => !prev)
+  }, [])
+
+  const toggleFourthPoleEnabled = useCallback(() => {
+    setIsFourthPoleEnabled(prev => !prev)
+  }, [])
+
+  const toggleFifthPoleEnabled = useCallback(() => {
+    setIsFifthPoleEnabled(prev => !prev)
+  }, [])
+
+  const toggleSixthPoleEnabled = useCallback(() => {
+    setIsSixthPoleEnabled(prev => !prev)
   }, [])
 
   const updateSecondPoleDistance = useCallback((distance: number) => {
@@ -310,6 +451,18 @@ export function useFlagSimulation() {
 
   const updateTertiaryScale = useCallback((scale: number) => {
     setTertiaryScale(Math.min(1, Math.max(0.5, scale)))
+  }, [])
+
+  const updateFourthScale = useCallback((scale: number) => {
+    setFourthScale(Math.min(1, Math.max(0.5, scale)))
+  }, [])
+
+  const updateFifthScale = useCallback((scale: number) => {
+    setFifthScale(Math.min(1, Math.max(0.5, scale)))
+  }, [])
+
+  const updateSixthScale = useCallback((scale: number) => {
+    setSixthScale(Math.min(1, Math.max(0.5, scale)))
   }, [])
 
   // Update raise duration
@@ -333,6 +486,21 @@ export function useFlagSimulation() {
     setTertiaryRaiseCommand({ position, duration, trigger: Date.now() })
   }, [])
 
+  const setFourthFlagPositionWithDuration = useCallback((position: FlagPosition, duration: number) => {
+    setFourthFlagPosition(position)
+    setFourthRaiseCommand({ position, duration, trigger: Date.now() })
+  }, [])
+
+  const setFifthFlagPositionWithDuration = useCallback((position: FlagPosition, duration: number) => {
+    setFifthFlagPosition(position)
+    setFifthRaiseCommand({ position, duration, trigger: Date.now() })
+  }, [])
+
+  const setSixthFlagPositionWithDuration = useCallback((position: FlagPosition, duration: number) => {
+    setSixthFlagPosition(position)
+    setSixthRaiseCommand({ position, duration, trigger: Date.now() })
+  }, [])
+
   // Per-flag width override for the secondary flag (height * its own aspect),
   // or null when no secondary image has been chosen.
   const secondaryWidth = secondaryAspect != null
@@ -343,13 +511,31 @@ export function useFlagSimulation() {
     ? Number((params.height * tertiaryAspect).toFixed(3))
     : null
 
+  const fourthWidth = fourthAspect != null
+    ? Number((params.height * fourthAspect).toFixed(3))
+    : null
+
+  const fifthWidth = fifthAspect != null
+    ? Number((params.height * fifthAspect).toFixed(3))
+    : null
+
+  const sixthWidth = sixthAspect != null
+    ? Number((params.height * sixthAspect).toFixed(3))
+    : null
+
   return {
     params,
     textureUrl,
     secondTextureUrl,
     thirdTextureUrl,
+    fourthTextureUrl,
+    fifthTextureUrl,
+    sixthTextureUrl,
     secondaryWidth,
     tertiaryWidth,
+    fourthWidth,
+    fifthWidth,
+    sixthWidth,
     isPaused,
     resetTrigger,
     selectedPreset,
@@ -357,21 +543,36 @@ export function useFlagSimulation() {
     isInitialized,
     isSecondPoleEnabled,
     isThirdPoleEnabled,
+    isFourthPoleEnabled,
+    isFifthPoleEnabled,
+    isSixthPoleEnabled,
     secondPoleDistance,
     primaryScale,
     secondaryScale,
     tertiaryScale,
+    fourthScale,
+    fifthScale,
+    sixthScale,
     primaryFlagPosition,
     secondaryFlagPosition,
     tertiaryFlagPosition,
+    fourthFlagPosition,
+    fifthFlagPosition,
+    sixthFlagPosition,
     raiseDuration,
     primaryRaiseCommand,
     secondaryRaiseCommand,
     tertiaryRaiseCommand,
+    fourthRaiseCommand,
+    fifthRaiseCommand,
+    sixthRaiseCommand,
     updateParams,
     handleImageChange,
     handleSecondImageChange,
     handleThirdImageChange,
+    handleFourthImageChange,
+    handleFifthImageChange,
+    handleSixthImageChange,
     togglePause,
     reset,
     selectPreset,
@@ -380,15 +581,27 @@ export function useFlagSimulation() {
     setPrimaryFlagPosition: setPrimaryFlagPositionAndRaise,
     setSecondaryFlagPosition: setSecondaryFlagPositionAndRaise,
     setTertiaryFlagPosition: setTertiaryFlagPositionAndRaise,
+    setFourthFlagPosition: setFourthFlagPositionAndRaise,
+    setFifthFlagPosition: setFifthFlagPositionAndRaise,
+    setSixthFlagPosition: setSixthFlagPositionAndRaise,
     setPrimaryFlagPositionWithDuration,
     setSecondaryFlagPositionWithDuration,
     setTertiaryFlagPositionWithDuration,
+    setFourthFlagPositionWithDuration,
+    setFifthFlagPositionWithDuration,
+    setSixthFlagPositionWithDuration,
     toggleSecondPoleEnabled,
     toggleThirdPoleEnabled,
+    toggleFourthPoleEnabled,
+    toggleFifthPoleEnabled,
+    toggleSixthPoleEnabled,
     updateSecondPoleDistance,
     updatePrimaryScale,
     updateSecondaryScale,
     updateTertiaryScale,
+    updateFourthScale,
+    updateFifthScale,
+    updateSixthScale,
     updateRaiseDuration
   }
 }

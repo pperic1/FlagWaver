@@ -52,6 +52,12 @@ interface ControlPanelProps {
   onSecondImageChange: (image: ProcessedImage | null) => void
   thirdImage: string | null
   onThirdImageChange: (image: ProcessedImage | null) => void
+  fourthImage: string | null
+  onFourthImageChange: (image: ProcessedImage | null) => void
+  fifthImage: string | null
+  onFifthImageChange: (image: ProcessedImage | null) => void
+  sixthImage: string | null
+  onSixthImageChange: (image: ProcessedImage | null) => void
   selectedPreset: string | null
   onPresetSelect: (preset: ClothPreset) => void
   userPresets: ClothPreset[]
@@ -59,23 +65,42 @@ interface ControlPanelProps {
   onLoadPreset: (preset: ClothPreset) => void
   isSecondPoleEnabled: boolean
   isThirdPoleEnabled: boolean
+  isFourthPoleEnabled: boolean
+  isFifthPoleEnabled: boolean
+  isSixthPoleEnabled: boolean
   secondPoleDistance: number
   onSecondPoleToggle: () => void
   onThirdPoleToggle: () => void
+  onFourthPoleToggle: () => void
+  onFifthPoleToggle: () => void
+  onSixthPoleToggle: () => void
   onSecondPoleDistanceChange: (distance: number) => void
   primaryScale: number
   secondaryScale: number
   tertiaryScale: number
+  fourthScale: number
+  fifthScale: number
+  sixthScale: number
   onPrimaryScaleChange: (scale: number) => void
   onSecondaryScaleChange: (scale: number) => void
   onTertiaryScaleChange: (scale: number) => void
+  onFourthScaleChange: (scale: number) => void
+  onFifthScaleChange: (scale: number) => void
+  onSixthScaleChange: (scale: number) => void
   primaryFlagPosition: FlagPosition
   secondaryFlagPosition: FlagPosition
   tertiaryFlagPosition: FlagPosition
+  fourthFlagPosition: FlagPosition
+  fifthFlagPosition: FlagPosition
+  sixthFlagPosition: FlagPosition
   raiseDuration: number
   onPrimaryFlagPositionChange: (position: FlagPosition) => void
   onSecondaryFlagPositionChange: (position: FlagPosition) => void
   onTertiaryFlagPositionChange: (position: FlagPosition) => void
+  onFourthFlagPositionChange: (position: FlagPosition) => void
+  onFifthFlagPositionChange: (position: FlagPosition) => void
+  onSixthFlagPositionChange: (position: FlagPosition) => void
+  onAllFlagsPositionChange: (position: FlagPosition) => void
   onRaiseDurationChange: (duration: number) => void
   backend: 'WebGPU' | 'WebGL'
 }
@@ -132,29 +157,54 @@ export function ControlPanel({
   onSecondImageChange,
   thirdImage,
   onThirdImageChange,
+  fourthImage,
+  onFourthImageChange,
+  fifthImage,
+  onFifthImageChange,
+  sixthImage,
+  onSixthImageChange,
   selectedPreset,
   onPresetSelect,
   userPresets,
   onSavePreset,
   isSecondPoleEnabled,
   isThirdPoleEnabled,
+  isFourthPoleEnabled,
+  isFifthPoleEnabled,
+  isSixthPoleEnabled,
   secondPoleDistance,
   onSecondPoleToggle,
   onThirdPoleToggle,
+  onFourthPoleToggle,
+  onFifthPoleToggle,
+  onSixthPoleToggle,
   onSecondPoleDistanceChange,
   primaryScale,
   secondaryScale,
   tertiaryScale,
+  fourthScale,
+  fifthScale,
+  sixthScale,
   onPrimaryScaleChange,
   onSecondaryScaleChange,
   onTertiaryScaleChange,
+  onFourthScaleChange,
+  onFifthScaleChange,
+  onSixthScaleChange,
   primaryFlagPosition,
   secondaryFlagPosition,
   tertiaryFlagPosition,
+  fourthFlagPosition,
+  fifthFlagPosition,
+  sixthFlagPosition,
   raiseDuration,
   onPrimaryFlagPositionChange,
   onSecondaryFlagPositionChange,
   onTertiaryFlagPositionChange,
+  onFourthFlagPositionChange,
+  onFifthFlagPositionChange,
+  onSixthFlagPositionChange,
+  onAllFlagsPositionChange,
   onRaiseDurationChange,
   backend
 }: ControlPanelProps) {
@@ -189,6 +239,14 @@ export function ControlPanel({
     { value: 'half-mast', label: 'Half-Mast' },
     { value: 'lowered', label: 'Lowered' }
   ]
+
+  const activeFlagCount = 1
+    + (isSecondPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled ? 1 : 0)
+    + (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled ? 1 : 0)
+  const showBulkPositionControls = activeFlagCount > 1
 
   return (
     <div className="h-full min-h-0 flex flex-col bg-card border-l border-border">
@@ -234,6 +292,24 @@ export function ControlPanel({
 
           <div className="space-y-3 p-3 rounded-lg bg-muted/50 border border-border">
             <Label className="text-sm font-medium">Flag Position</Label>
+            {showBulkPositionControls && (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">All Flags</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {flagPositionOptions.map(option => (
+                    <Button
+                      key={`all-${option.value}`}
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onAllFlagsPositionChange(option.value)}
+                      className="px-2"
+                    >
+                      {option.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="space-y-2">
               <Label className="text-xs text-muted-foreground">Flag 1</Label>
               <div className="grid grid-cols-3 gap-2">
@@ -278,6 +354,60 @@ export function ControlPanel({
                       variant={tertiaryFlagPosition === option.value ? 'default' : 'secondary'}
                       size="sm"
                       onClick={() => onTertiaryFlagPositionChange(option.value)}
+                      className="px-2"
+                    >
+                      {option.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Flag 4</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {flagPositionOptions.map(option => (
+                    <Button
+                      key={`flag4-${option.value}`}
+                      variant={fourthFlagPosition === option.value ? 'default' : 'secondary'}
+                      size="sm"
+                      onClick={() => onFourthFlagPositionChange(option.value)}
+                      className="px-2"
+                    >
+                      {option.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Flag 5</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {flagPositionOptions.map(option => (
+                    <Button
+                      key={`flag5-${option.value}`}
+                      variant={fifthFlagPosition === option.value ? 'default' : 'secondary'}
+                      size="sm"
+                      onClick={() => onFifthFlagPositionChange(option.value)}
+                      className="px-2"
+                    >
+                      {option.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled && (
+              <div className="space-y-2">
+                <Label className="text-xs text-muted-foreground">Flag 6</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {flagPositionOptions.map(option => (
+                    <Button
+                      key={`flag6-${option.value}`}
+                      variant={sixthFlagPosition === option.value ? 'default' : 'secondary'}
+                      size="sm"
+                      onClick={() => onSixthFlagPositionChange(option.value)}
                       className="px-2"
                     >
                       {option.label}
@@ -334,6 +464,36 @@ export function ControlPanel({
                 Third pole uses the same spacing as the second pole.
               </p>
             )}
+            {isSecondPoleEnabled && isThirdPoleEnabled && (
+              <div className="flex items-center justify-between">
+                <Label htmlFor="fourth-pole-toggle" className="text-sm font-medium">Enable Fourth Flagpole</Label>
+                <Switch
+                  id="fourth-pole-toggle"
+                  checked={isFourthPoleEnabled}
+                  onCheckedChange={onFourthPoleToggle}
+                />
+              </div>
+            )}
+            {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && (
+              <div className="flex items-center justify-between">
+                <Label htmlFor="fifth-pole-toggle" className="text-sm font-medium">Enable Fifth Flagpole</Label>
+                <Switch
+                  id="fifth-pole-toggle"
+                  checked={isFifthPoleEnabled}
+                  onCheckedChange={onFifthPoleToggle}
+                />
+              </div>
+            )}
+            {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && (
+              <div className="flex items-center justify-between">
+                <Label htmlFor="sixth-pole-toggle" className="text-sm font-medium">Enable Sixth Flagpole</Label>
+                <Switch
+                  id="sixth-pole-toggle"
+                  checked={isSixthPoleEnabled}
+                  onCheckedChange={onSixthPoleToggle}
+                />
+              </div>
+            )}
           </div>
 
           <Separator />
@@ -363,6 +523,36 @@ export function ControlPanel({
               onImageChange={onThirdImageChange}
               scale={tertiaryScale}
               onScaleChange={onTertiaryScaleChange}
+            />
+          )}
+
+          {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && (
+            <ImageUpload
+              label="Flag 4 Image"
+              currentImage={fourthImage}
+              onImageChange={onFourthImageChange}
+              scale={fourthScale}
+              onScaleChange={onFourthScaleChange}
+            />
+          )}
+
+          {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && (
+            <ImageUpload
+              label="Flag 5 Image"
+              currentImage={fifthImage}
+              onImageChange={onFifthImageChange}
+              scale={fifthScale}
+              onScaleChange={onFifthScaleChange}
+            />
+          )}
+
+          {isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled && (
+            <ImageUpload
+              label="Flag 6 Image"
+              currentImage={sixthImage}
+              onImageChange={onSixthImageChange}
+              scale={sixthScale}
+              onScaleChange={onSixthScaleChange}
             />
           )}
 
@@ -567,24 +757,6 @@ export function ControlPanel({
                 step={0.01}
                 unit="kg"
                 onChange={(v) => onParamsChange({ mass: v })}
-              />
-              <SliderControl
-                label="Width"
-                value={params.width}
-                min={1}
-                max={5}
-                step={0.1}
-                unit="m"
-                onChange={(v) => onParamsChange({ width: v })}
-              />
-              <SliderControl
-                label="Height"
-                value={params.height}
-                min={0.5}
-                max={4}
-                step={0.1}
-                unit="m"
-                onChange={(v) => onParamsChange({ height: v })}
               />
               <SliderControl
                 label="Quality (Segments)"

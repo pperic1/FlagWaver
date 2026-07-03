@@ -7,6 +7,7 @@ import { Flag, PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useState, useEffect, useRef } from 'react'
 import { processImage, ProcessedImage } from '@/lib/image-utils'
+import { FlagPosition } from '@/lib/cloth-simulation'
 
 // Dynamic import for Three.js scene (no SSR)
 const FlagScene = dynamic(
@@ -23,8 +24,14 @@ export function FlagSimulator() {
     textureUrl,
     secondTextureUrl,
     thirdTextureUrl,
+    fourthTextureUrl,
+    fifthTextureUrl,
+    sixthTextureUrl,
     secondaryWidth,
     tertiaryWidth,
+    fourthWidth,
+    fifthWidth,
+    sixthWidth,
     isPaused,
     resetTrigger,
     selectedPreset,
@@ -32,21 +39,36 @@ export function FlagSimulator() {
     isInitialized,
     isSecondPoleEnabled,
     isThirdPoleEnabled,
+    isFourthPoleEnabled,
+    isFifthPoleEnabled,
+    isSixthPoleEnabled,
     secondPoleDistance,
     primaryScale,
     secondaryScale,
     tertiaryScale,
+    fourthScale,
+    fifthScale,
+    sixthScale,
     primaryFlagPosition,
     secondaryFlagPosition,
     tertiaryFlagPosition,
+    fourthFlagPosition,
+    fifthFlagPosition,
+    sixthFlagPosition,
     raiseDuration,
     primaryRaiseCommand,
     secondaryRaiseCommand,
     tertiaryRaiseCommand,
+    fourthRaiseCommand,
+    fifthRaiseCommand,
+    sixthRaiseCommand,
     updateParams,
     handleImageChange,
     handleSecondImageChange,
     handleThirdImageChange,
+    handleFourthImageChange,
+    handleFifthImageChange,
+    handleSixthImageChange,
     togglePause,
     reset,
     selectPreset,
@@ -55,20 +77,41 @@ export function FlagSimulator() {
     setPrimaryFlagPosition,
     setSecondaryFlagPosition,
     setTertiaryFlagPosition,
+    setFourthFlagPosition,
+    setFifthFlagPosition,
+    setSixthFlagPosition,
     toggleSecondPoleEnabled,
     toggleThirdPoleEnabled,
+    toggleFourthPoleEnabled,
+    toggleFifthPoleEnabled,
+    toggleSixthPoleEnabled,
     updateSecondPoleDistance,
     updatePrimaryScale,
     updateSecondaryScale,
     updateTertiaryScale,
+    updateFourthScale,
+    updateFifthScale,
+    updateSixthScale,
     updateRaiseDuration,
     setPrimaryFlagPositionWithDuration,
     setSecondaryFlagPositionWithDuration,
-    setTertiaryFlagPositionWithDuration
+    setTertiaryFlagPositionWithDuration,
+    setFourthFlagPositionWithDuration,
+    setFifthFlagPositionWithDuration,
+    setSixthFlagPositionWithDuration
   } = useFlagSimulation()
 
   const [panelOpen, setPanelOpen] = useState(true)
   const [backend, setBackend] = useState<'WebGPU' | 'WebGL'>('WebGL')
+
+  const handleAllFlagsPositionChange = (position: FlagPosition) => {
+    setPrimaryFlagPosition(position)
+    if (isSecondPoleEnabled) setSecondaryFlagPosition(position)
+    if (isSecondPoleEnabled && isThirdPoleEnabled) setTertiaryFlagPosition(position)
+    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled) setFourthFlagPosition(position)
+    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled) setFifthFlagPosition(position)
+    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled) setSixthFlagPosition(position)
+  }
   const bcRef = useRef<BroadcastChannel | null>(null)
   const auxWindowRef = useRef<Window | null>(null)
   const versionRef = useRef<number>(0)
@@ -97,16 +140,28 @@ export function FlagSimulator() {
           isPaused,
           isSecondPoleEnabled,
           isThirdPoleEnabled,
+          isFourthPoleEnabled,
+          isFifthPoleEnabled,
+          isSixthPoleEnabled,
           primaryScale,
           secondaryScale,
           tertiaryScale,
+          fourthScale,
+          fifthScale,
+          sixthScale,
           primaryFlagPosition,
           secondaryFlagPosition,
           tertiaryFlagPosition,
+          fourthFlagPosition,
+          fifthFlagPosition,
+          sixthFlagPosition,
           raiseDuration,
           textureUrl,
           secondTextureUrl,
           thirdTextureUrl,
+          fourthTextureUrl,
+          fifthTextureUrl,
+          sixthTextureUrl,
           secondPoleDistance,
           selectedPreset,
           userPresets
@@ -133,6 +188,9 @@ export function FlagSimulator() {
             if (slot === 'primary') handleImageChange(processed)
             if (slot === 'secondary') handleSecondImageChange(processed)
             if (slot === 'tertiary') handleThirdImageChange(processed)
+            if (slot === 'fourth') handleFourthImageChange(processed)
+            if (slot === 'fifth') handleFifthImageChange(processed)
+            if (slot === 'sixth') handleSixthImageChange(processed)
             broadcastState()
             }).catch(() => {})
         } else if (msg.processedImage) {
@@ -140,6 +198,9 @@ export function FlagSimulator() {
           if (slot === 'primary') handleImageChange(processed)
           if (slot === 'secondary') handleSecondImageChange(processed)
           if (slot === 'tertiary') handleThirdImageChange(processed)
+          if (slot === 'fourth') handleFourthImageChange(processed)
+          if (slot === 'fifth') handleFifthImageChange(processed)
+          if (slot === 'sixth') handleSixthImageChange(processed)
           broadcastState()
         }
       }
@@ -175,6 +236,9 @@ export function FlagSimulator() {
                         if (payload.slot === 'primary') handleImageChange(processed)
                         if (payload.slot === 'secondary') handleSecondImageChange(processed)
                         if (payload.slot === 'tertiary') handleThirdImageChange(processed)
+                        if (payload.slot === 'fourth') handleFourthImageChange(processed)
+                        if (payload.slot === 'fifth') handleFifthImageChange(processed)
+                        if (payload.slot === 'sixth') handleSixthImageChange(processed)
                         broadcastState()
                       }
                       break
@@ -194,6 +258,15 @@ export function FlagSimulator() {
           case 'setThirdPole':
             if (typeof payload === 'boolean' && payload !== isThirdPoleEnabled) toggleThirdPoleEnabled()
             break
+          case 'setFourthPole':
+            if (typeof payload === 'boolean' && payload !== isFourthPoleEnabled) toggleFourthPoleEnabled()
+            break
+          case 'setFifthPole':
+            if (typeof payload === 'boolean' && payload !== isFifthPoleEnabled) toggleFifthPoleEnabled()
+            break
+          case 'setSixthPole':
+            if (typeof payload === 'boolean' && payload !== isSixthPoleEnabled) toggleSixthPoleEnabled()
+            break
           case 'setPrimaryScale':
             updatePrimaryScale(payload)
             break
@@ -202,6 +275,15 @@ export function FlagSimulator() {
             break
           case 'setTertiaryScale':
             updateTertiaryScale(payload)
+            break
+          case 'setFourthScale':
+            updateFourthScale(payload)
+            break
+          case 'setFifthScale':
+            updateFifthScale(payload)
+            break
+          case 'setSixthScale':
+            updateSixthScale(payload)
             break
           case 'setPrimaryFlagPosition':
             if (payload?.duration) {
@@ -222,6 +304,32 @@ export function FlagSimulator() {
               setTertiaryFlagPositionWithDuration(payload.pos || payload, payload.duration)
             } else {
               setTertiaryFlagPosition(payload)
+            }
+            break
+          case 'setFourthFlagPosition':
+            if (payload?.duration) {
+              setFourthFlagPositionWithDuration(payload.pos || payload, payload.duration)
+            } else {
+              setFourthFlagPosition(payload)
+            }
+            break
+          case 'setFifthFlagPosition':
+            if (payload?.duration) {
+              setFifthFlagPositionWithDuration(payload.pos || payload, payload.duration)
+            } else {
+              setFifthFlagPosition(payload)
+            }
+            break
+          case 'setSixthFlagPosition':
+            if (payload?.duration) {
+              setSixthFlagPositionWithDuration(payload.pos || payload, payload.duration)
+            } else {
+              setSixthFlagPosition(payload)
+            }
+            break
+          case 'setAllFlagsPosition':
+            if (typeof payload === 'string' && ['raised', 'half-mast', 'lowered'].includes(payload)) {
+              handleAllFlagsPositionChange(payload as FlagPosition)
             }
             break
           case 'setRaiseDuration':
@@ -250,7 +358,7 @@ export function FlagSimulator() {
   // Broadcast state updates to any aux windows
   useEffect(() => {
     broadcastState()
-  }, [params, isPaused, isSecondPoleEnabled, isThirdPoleEnabled, secondPoleDistance, primaryScale, secondaryScale, tertiaryScale, primaryFlagPosition, secondaryFlagPosition, tertiaryFlagPosition, raiseDuration, textureUrl, secondTextureUrl, thirdTextureUrl])
+  }, [params, isPaused, isSecondPoleEnabled, isThirdPoleEnabled, isFourthPoleEnabled, isFifthPoleEnabled, isSixthPoleEnabled, secondPoleDistance, primaryScale, secondaryScale, tertiaryScale, fourthScale, fifthScale, sixthScale, primaryFlagPosition, secondaryFlagPosition, tertiaryFlagPosition, fourthFlagPosition, fifthFlagPosition, sixthFlagPosition, raiseDuration, textureUrl, secondTextureUrl, thirdTextureUrl, fourthTextureUrl, fifthTextureUrl, sixthTextureUrl])
 
   // Expose state getter function on window for aux window to call directly
   useEffect(() => {
@@ -260,22 +368,34 @@ export function FlagSimulator() {
         isPaused,
         isSecondPoleEnabled,
         isThirdPoleEnabled,
+        isFourthPoleEnabled,
+        isFifthPoleEnabled,
+        isSixthPoleEnabled,
         primaryScale,
         secondaryScale,
         tertiaryScale,
+        fourthScale,
+        fifthScale,
+        sixthScale,
         primaryFlagPosition,
         secondaryFlagPosition,
         tertiaryFlagPosition,
+        fourthFlagPosition,
+        fifthFlagPosition,
+        sixthFlagPosition,
         raiseDuration,
         textureUrl,
         secondTextureUrl,
         thirdTextureUrl,
+        fourthTextureUrl,
+        fifthTextureUrl,
+        sixthTextureUrl,
         secondPoleDistance,
         selectedPreset,
         userPresets
       })
     }
-  }, [params, isPaused, isSecondPoleEnabled, isThirdPoleEnabled, primaryScale, secondaryScale, tertiaryScale, primaryFlagPosition, secondaryFlagPosition, tertiaryFlagPosition, raiseDuration, textureUrl, secondTextureUrl, thirdTextureUrl, secondPoleDistance, selectedPreset, userPresets])
+  }, [params, isPaused, isSecondPoleEnabled, isThirdPoleEnabled, isFourthPoleEnabled, isFifthPoleEnabled, isSixthPoleEnabled, primaryScale, secondaryScale, tertiaryScale, fourthScale, fifthScale, sixthScale, primaryFlagPosition, secondaryFlagPosition, tertiaryFlagPosition, fourthFlagPosition, fifthFlagPosition, sixthFlagPosition, raiseDuration, textureUrl, secondTextureUrl, thirdTextureUrl, fourthTextureUrl, fifthTextureUrl, sixthTextureUrl, secondPoleDistance, selectedPreset, userPresets])
 
   if (!isInitialized) {
     return (
@@ -343,19 +463,34 @@ export function FlagSimulator() {
               textureUrl={textureUrl}
               secondTextureUrl={secondTextureUrl}
               thirdTextureUrl={thirdTextureUrl}
+              fourthTextureUrl={fourthTextureUrl}
+              fifthTextureUrl={fifthTextureUrl}
+              sixthTextureUrl={sixthTextureUrl}
               secondaryWidth={secondaryWidth}
               tertiaryWidth={tertiaryWidth}
+              fourthWidth={fourthWidth}
+              fifthWidth={fifthWidth}
+              sixthWidth={sixthWidth}
               isSecondPoleEnabled={isSecondPoleEnabled}
               isThirdPoleEnabled={isThirdPoleEnabled}
+              isFourthPoleEnabled={isFourthPoleEnabled}
+              isFifthPoleEnabled={isFifthPoleEnabled}
+              isSixthPoleEnabled={isSixthPoleEnabled}
               secondPoleDistance={secondPoleDistance}
               primaryScale={primaryScale}
               secondaryScale={secondaryScale}
               tertiaryScale={tertiaryScale}
+              fourthScale={fourthScale}
+              fifthScale={fifthScale}
+              sixthScale={sixthScale}
               isPaused={isPaused}
               resetTrigger={resetTrigger}
               primaryRaiseCommand={primaryRaiseCommand}
               secondaryRaiseCommand={secondaryRaiseCommand}
               tertiaryRaiseCommand={tertiaryRaiseCommand}
+              fourthRaiseCommand={fourthRaiseCommand}
+              fifthRaiseCommand={fifthRaiseCommand}
+              sixthRaiseCommand={sixthRaiseCommand}
               onBackendChange={setBackend}
             />
           </div>
@@ -386,6 +521,12 @@ export function FlagSimulator() {
             onSecondImageChange={handleSecondImageChange}
             thirdImage={thirdTextureUrl}
             onThirdImageChange={handleThirdImageChange}
+            fourthImage={fourthTextureUrl}
+            onFourthImageChange={handleFourthImageChange}
+            fifthImage={fifthTextureUrl}
+            onFifthImageChange={handleFifthImageChange}
+            sixthImage={sixthTextureUrl}
+            onSixthImageChange={handleSixthImageChange}
             selectedPreset={selectedPreset}
             onPresetSelect={selectPreset}
             userPresets={userPresets}
@@ -393,23 +534,42 @@ export function FlagSimulator() {
             onLoadPreset={loadPreset}
             isSecondPoleEnabled={isSecondPoleEnabled}
             isThirdPoleEnabled={isThirdPoleEnabled}
+            isFourthPoleEnabled={isFourthPoleEnabled}
+            isFifthPoleEnabled={isFifthPoleEnabled}
+            isSixthPoleEnabled={isSixthPoleEnabled}
             secondPoleDistance={secondPoleDistance}
             onSecondPoleToggle={toggleSecondPoleEnabled}
             onThirdPoleToggle={toggleThirdPoleEnabled}
+            onFourthPoleToggle={toggleFourthPoleEnabled}
+            onFifthPoleToggle={toggleFifthPoleEnabled}
+            onSixthPoleToggle={toggleSixthPoleEnabled}
             onSecondPoleDistanceChange={updateSecondPoleDistance}
             primaryScale={primaryScale}
             secondaryScale={secondaryScale}
             tertiaryScale={tertiaryScale}
+            fourthScale={fourthScale}
+            fifthScale={fifthScale}
+            sixthScale={sixthScale}
             onPrimaryScaleChange={updatePrimaryScale}
             onSecondaryScaleChange={updateSecondaryScale}
             onTertiaryScaleChange={updateTertiaryScale}
+            onFourthScaleChange={updateFourthScale}
+            onFifthScaleChange={updateFifthScale}
+            onSixthScaleChange={updateSixthScale}
             primaryFlagPosition={primaryFlagPosition}
             secondaryFlagPosition={secondaryFlagPosition}
             tertiaryFlagPosition={tertiaryFlagPosition}
+            fourthFlagPosition={fourthFlagPosition}
+            fifthFlagPosition={fifthFlagPosition}
+            sixthFlagPosition={sixthFlagPosition}
             raiseDuration={raiseDuration}
             onPrimaryFlagPositionChange={setPrimaryFlagPosition}
             onSecondaryFlagPositionChange={setSecondaryFlagPosition}
             onTertiaryFlagPositionChange={setTertiaryFlagPosition}
+            onFourthFlagPositionChange={setFourthFlagPosition}
+            onFifthFlagPositionChange={setFifthFlagPosition}
+            onSixthFlagPositionChange={setSixthFlagPosition}
+            onAllFlagsPositionChange={handleAllFlagsPositionChange}
             onRaiseDurationChange={updateRaiseDuration}
             backend={backend}
           />
@@ -444,6 +604,12 @@ export function FlagSimulator() {
                 onSecondImageChange={handleSecondImageChange}
                 thirdImage={thirdTextureUrl}
                 onThirdImageChange={handleThirdImageChange}
+                fourthImage={fourthTextureUrl}
+                onFourthImageChange={handleFourthImageChange}
+                fifthImage={fifthTextureUrl}
+                onFifthImageChange={handleFifthImageChange}
+                sixthImage={sixthTextureUrl}
+                onSixthImageChange={handleSixthImageChange}
                 selectedPreset={selectedPreset}
                 onPresetSelect={selectPreset}
                 userPresets={userPresets}
@@ -451,23 +617,42 @@ export function FlagSimulator() {
                 onLoadPreset={loadPreset}
                 isSecondPoleEnabled={isSecondPoleEnabled}
                 isThirdPoleEnabled={isThirdPoleEnabled}
+                isFourthPoleEnabled={isFourthPoleEnabled}
+                isFifthPoleEnabled={isFifthPoleEnabled}
+                isSixthPoleEnabled={isSixthPoleEnabled}
                 secondPoleDistance={secondPoleDistance}
                 onSecondPoleToggle={toggleSecondPoleEnabled}
                 onThirdPoleToggle={toggleThirdPoleEnabled}
+                onFourthPoleToggle={toggleFourthPoleEnabled}
+                onFifthPoleToggle={toggleFifthPoleEnabled}
+                onSixthPoleToggle={toggleSixthPoleEnabled}
                 onSecondPoleDistanceChange={updateSecondPoleDistance}
                 primaryScale={primaryScale}
                 secondaryScale={secondaryScale}
                 tertiaryScale={tertiaryScale}
+                fourthScale={fourthScale}
+                fifthScale={fifthScale}
+                sixthScale={sixthScale}
                 onPrimaryScaleChange={updatePrimaryScale}
                 onSecondaryScaleChange={updateSecondaryScale}
                 onTertiaryScaleChange={updateTertiaryScale}
+                onFourthScaleChange={updateFourthScale}
+                onFifthScaleChange={updateFifthScale}
+                onSixthScaleChange={updateSixthScale}
                 primaryFlagPosition={primaryFlagPosition}
                 secondaryFlagPosition={secondaryFlagPosition}
                 tertiaryFlagPosition={tertiaryFlagPosition}
+                fourthFlagPosition={fourthFlagPosition}
+                fifthFlagPosition={fifthFlagPosition}
+                sixthFlagPosition={sixthFlagPosition}
                 raiseDuration={raiseDuration}
                 onPrimaryFlagPositionChange={setPrimaryFlagPosition}
                 onSecondaryFlagPositionChange={setSecondaryFlagPosition}
                 onTertiaryFlagPositionChange={setTertiaryFlagPosition}
+                onFourthFlagPositionChange={setFourthFlagPosition}
+                onFifthFlagPositionChange={setFifthFlagPosition}
+                onSixthFlagPositionChange={setSixthFlagPosition}
+                onAllFlagsPositionChange={handleAllFlagsPositionChange}
                 onRaiseDurationChange={updateRaiseDuration}
                 backend={backend}
               />
