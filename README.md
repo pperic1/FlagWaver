@@ -1,6 +1,6 @@
 # FlagWaver
 
-FlagWaver is a realistic 3D flag simulation built with [Next.js](https://nextjs.org) and React Three Fiber, using position-based dynamics cloth physics. Upload your own image and watch it wave in the wind.
+FlagWaver is a realistic 3D flag simulation built with [Next.js](https://nextjs.org) and React Three Fiber, using position-based dynamics cloth physics. Upload your own image and watch it wave in the wind. You can try it in [FlagWaver](https://pabpercab1.github.io/FlagWaver/).
 
 ## Getting Started
 
