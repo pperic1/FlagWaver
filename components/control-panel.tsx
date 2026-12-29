@@ -804,7 +804,7 @@ export function ControlPanel({
                   <SliderControl
                     label="Self-Collision Distance"
                     value={params.selfCollisionDistance}
-                    min={0.02}
+                    min={0.05}
                     max={0.2}
                     step={0.01}
                     unit="m"

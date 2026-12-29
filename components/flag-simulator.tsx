@@ -103,14 +103,33 @@ export function FlagSimulator() {
 
   const [panelOpen, setPanelOpen] = useState(true)
   const [backend, setBackend] = useState<'WebGPU' | 'WebGL'>('WebGL')
+  const savePresetRef = useRef(savePreset)
+  savePresetRef.current = savePreset
+  const raiseDurationRef = useRef(raiseDuration)
+  raiseDurationRef.current = raiseDuration
+  const poleEnabledRef = useRef({
+    second: isSecondPoleEnabled,
+    third: isThirdPoleEnabled,
+    fourth: isFourthPoleEnabled,
+    fifth: isFifthPoleEnabled,
+    sixth: isSixthPoleEnabled
+  })
+  poleEnabledRef.current = {
+    second: isSecondPoleEnabled,
+    third: isThirdPoleEnabled,
+    fourth: isFourthPoleEnabled,
+    fifth: isFifthPoleEnabled,
+    sixth: isSixthPoleEnabled
+  }
 
-  const handleAllFlagsPositionChange = (position: FlagPosition) => {
-    setPrimaryFlagPosition(position)
-    if (isSecondPoleEnabled) setSecondaryFlagPosition(position)
-    if (isSecondPoleEnabled && isThirdPoleEnabled) setTertiaryFlagPosition(position)
-    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled) setFourthFlagPosition(position)
-    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled) setFifthFlagPosition(position)
-    if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled) setSixthFlagPosition(position)
+  const handleAllFlagsPositionChange = (position: FlagPosition, duration: number) => {
+    const enabled = poleEnabledRef.current
+    setPrimaryFlagPositionWithDuration(position, duration)
+    if (enabled.second) setSecondaryFlagPositionWithDuration(position, duration)
+    if (enabled.second && enabled.third) setTertiaryFlagPositionWithDuration(position, duration)
+    if (enabled.second && enabled.third && enabled.fourth) setFourthFlagPositionWithDuration(position, duration)
+    if (enabled.second && enabled.third && enabled.fourth && enabled.fifth) setFifthFlagPositionWithDuration(position, duration)
+    if (enabled.second && enabled.third && enabled.fourth && enabled.fifth && enabled.sixth) setSixthFlagPositionWithDuration(position, duration)
   }
   const bcRef = useRef<BroadcastChannel | null>(null)
   const auxWindowRef = useRef<Window | null>(null)
@@ -243,6 +262,24 @@ export function FlagSimulator() {
                       }
                       break
                     }
+                    case 'clearImage': {
+                      switch (payload) {
+                        case 'primary': handleImageChange(null); break
+                        case 'secondary': handleSecondImageChange(null); break
+                        case 'tertiary': handleThirdImageChange(null); break
+                        case 'fourth': handleFourthImageChange(null); break
+                        case 'fifth': handleFifthImageChange(null); break
+                        case 'sixth': handleSixthImageChange(null); break
+                        default: break
+                      }
+                      break
+                    }
+                    case 'selectPreset':
+                      if (payload && typeof payload.name === 'string' && payload.params) selectPreset(payload)
+                      break
+                    case 'savePreset':
+                      if (typeof payload === 'string') savePresetRef.current(payload)
+                      break
           case 'setParams':
             updateParams(payload)
             break
@@ -253,19 +290,19 @@ export function FlagSimulator() {
             reset()
             break
           case 'setSecondPole':
-            if (typeof payload === 'boolean' && payload !== isSecondPoleEnabled) toggleSecondPoleEnabled()
+            if (typeof payload === 'boolean' && payload !== poleEnabledRef.current.second) toggleSecondPoleEnabled()
             break
           case 'setThirdPole':
-            if (typeof payload === 'boolean' && payload !== isThirdPoleEnabled) toggleThirdPoleEnabled()
+            if (typeof payload === 'boolean' && payload !== poleEnabledRef.current.third) toggleThirdPoleEnabled()
             break
           case 'setFourthPole':
-            if (typeof payload === 'boolean' && payload !== isFourthPoleEnabled) toggleFourthPoleEnabled()
+            if (typeof payload === 'boolean' && payload !== poleEnabledRef.current.fourth) toggleFourthPoleEnabled()
             break
           case 'setFifthPole':
-            if (typeof payload === 'boolean' && payload !== isFifthPoleEnabled) toggleFifthPoleEnabled()
+            if (typeof payload === 'boolean' && payload !== poleEnabledRef.current.fifth) toggleFifthPoleEnabled()
             break
           case 'setSixthPole':
-            if (typeof payload === 'boolean' && payload !== isSixthPoleEnabled) toggleSixthPoleEnabled()
+            if (typeof payload === 'boolean' && payload !== poleEnabledRef.current.sixth) toggleSixthPoleEnabled()
             break
           case 'setPrimaryScale':
             updatePrimaryScale(payload)
@@ -328,8 +365,14 @@ export function FlagSimulator() {
             }
             break
           case 'setAllFlagsPosition':
-            if (typeof payload === 'string' && ['raised', 'half-mast', 'lowered'].includes(payload)) {
-              handleAllFlagsPositionChange(payload as FlagPosition)
+            {
+              const position = typeof payload === 'string' ? payload : payload?.pos
+              const duration = typeof payload?.duration === 'number'
+                ? payload.duration
+                : raiseDurationRef.current
+              if (typeof position === 'string' && ['raised', 'half-mast', 'lowered'].includes(position)) {
+                handleAllFlagsPositionChange(position as FlagPosition, duration)
+              }
             }
             break
           case 'setRaiseDuration':
@@ -358,7 +401,7 @@ export function FlagSimulator() {
   // Broadcast state updates to any aux windows
   useEffect(() => {
     broadcastState()
-  }, [params, isPaused, isSecondPoleEnabled, isThirdPoleEnabled, isFourthPoleEnabled, isFifthPoleEnabled, isSixthPoleEnabled, secondPoleDistance, primaryScale, secondaryScale, tertiaryScale, fourthScale, fifthScale, sixthScale, primaryFlagPosition, secondaryFlagPosition, tertiaryFlagPosition, fourthFlagPosition, fifthFlagPosition, sixthFlagPosition, raiseDuration, textureUrl, secondTextureUrl, thirdTextureUrl, fourthTextureUrl, fifthTextureUrl, sixthTextureUrl])
+  }, [params, isPaused, isSecondPoleEnabled, isThirdPoleEnabled, isFourthPoleEnabled, isFifthPoleEnabled, isSixthPoleEnabled, secondPoleDistance, primaryScale, secondaryScale, tertiaryScale, fourthScale, fifthScale, sixthScale, primaryFlagPosition, secondaryFlagPosition, tertiaryFlagPosition, fourthFlagPosition, fifthFlagPosition, sixthFlagPosition, raiseDuration, textureUrl, secondTextureUrl, thirdTextureUrl, fourthTextureUrl, fifthTextureUrl, sixthTextureUrl, selectedPreset, userPresets])
 
   // Expose state getter function on window for aux window to call directly
   useEffect(() => {
@@ -569,7 +612,7 @@ export function FlagSimulator() {
             onFourthFlagPositionChange={setFourthFlagPosition}
             onFifthFlagPositionChange={setFifthFlagPosition}
             onSixthFlagPositionChange={setSixthFlagPosition}
-            onAllFlagsPositionChange={handleAllFlagsPositionChange}
+            onAllFlagsPositionChange={(position) => handleAllFlagsPositionChange(position, raiseDurationRef.current)}
             onRaiseDurationChange={updateRaiseDuration}
             backend={backend}
           />
@@ -652,7 +695,7 @@ export function FlagSimulator() {
                 onFourthFlagPositionChange={setFourthFlagPosition}
                 onFifthFlagPositionChange={setFifthFlagPosition}
                 onSixthFlagPositionChange={setSixthFlagPosition}
-                onAllFlagsPositionChange={handleAllFlagsPositionChange}
+                onAllFlagsPositionChange={(position) => handleAllFlagsPositionChange(position, raiseDurationRef.current)}
                 onRaiseDurationChange={updateRaiseDuration}
                 backend={backend}
               />

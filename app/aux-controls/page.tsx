@@ -36,6 +36,8 @@ export default function AuxControlsPage() {
   const [fourthTextureUrl, setFourthTextureUrl] = useState<string | null>(null)
   const [fifthTextureUrl, setFifthTextureUrl] = useState<string | null>(null)
   const [sixthTextureUrl, setSixthTextureUrl] = useState<string | null>(null)
+  const [selectedPreset, setSelectedPreset] = useState<string | null>(null)
+  const [userPresets, setUserPresets] = useState<ClothPreset[]>([])
 
   // Helper to apply state from payload
   const applyState = (s: any) => {
@@ -66,6 +68,8 @@ export default function AuxControlsPage() {
     if (typeof s.fourthTextureUrl === 'string') setFourthTextureUrl(s.fourthTextureUrl)
     if (typeof s.fifthTextureUrl === 'string') setFifthTextureUrl(s.fifthTextureUrl)
     if (typeof s.sixthTextureUrl === 'string') setSixthTextureUrl(s.sixthTextureUrl)
+    if (typeof s.selectedPreset === 'string' || s.selectedPreset === null) setSelectedPreset(s.selectedPreset)
+    if (Array.isArray(s.userPresets)) setUserPresets(s.userPresets)
     setReady(true)
   }
 
@@ -138,6 +142,8 @@ export default function AuxControlsPage() {
   const handleParamsChange = (p: Partial<ClothParams>) => post('setParams', p)
   const handlePauseToggle = () => post('togglePause')
   const handleReset = () => post('reset')
+  const handlePresetSelect = (preset: ClothPreset) => post('selectPreset', preset)
+  const handlePresetSave = (name: string) => post('savePreset', name)
   const handleSecondPoleToggle = (checked?: boolean) => post('setSecondPole', typeof checked === 'boolean' ? checked : !isSecondPoleEnabled)
   const handleThirdPoleToggle = (checked?: boolean) => post('setThirdPole', typeof checked === 'boolean' ? checked : !isThirdPoleEnabled)
   const handleFourthPoleToggle = (checked?: boolean) => post('setFourthPole', typeof checked === 'boolean' ? checked : !isFourthPoleEnabled)
@@ -162,9 +168,12 @@ export default function AuxControlsPage() {
     if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled) setFourthFlagPosition(pos)
     if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled) setFifthFlagPosition(pos)
     if (isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled) setSixthFlagPosition(pos)
-    post('setAllFlagsPosition', pos)
+    post('setAllFlagsPosition', { pos, duration: raiseDuration })
   }
-  const handleRaiseDuration = (v: number) => post('setRaiseDuration', v)
+  const handleRaiseDuration = (v: number) => {
+    setRaiseDuration(v)
+    post('setRaiseDuration', v)
+  }
 
   // Image sending: try postMessage to opener with Blob, fallback to BroadcastChannel with processedImage
   const sendImageToMain = async (slot: 'primary'|'secondary'|'tertiary'|'fourth'|'fifth'|'sixth', processed: ProcessedImage) => {
@@ -188,29 +197,12 @@ export default function AuxControlsPage() {
     post('uploadImage', { slot, processedImage: processed })
   }
 
-  const handlePrimaryImageChange = (processed: ProcessedImage | null) => {
-    if (!processed) return
-    sendImageToMain('primary', processed)
-  }
-  const handleSecondImageChangeLocal = (processed: ProcessedImage | null) => {
-    if (!processed) return
-    sendImageToMain('secondary', processed)
-  }
-  const handleThirdImageChangeLocal = (processed: ProcessedImage | null) => {
-    if (!processed) return
-    sendImageToMain('tertiary', processed)
-  }
-  const handleFourthImageChangeLocal = (processed: ProcessedImage | null) => {
-    if (!processed) return
-    sendImageToMain('fourth', processed)
-  }
-  const handleFifthImageChangeLocal = (processed: ProcessedImage | null) => {
-    if (!processed) return
-    sendImageToMain('fifth', processed)
-  }
-  const handleSixthImageChangeLocal = (processed: ProcessedImage | null) => {
-    if (!processed) return
-    sendImageToMain('sixth', processed)
+  const handleImageChange = (slot: 'primary'|'secondary'|'tertiary'|'fourth'|'fifth'|'sixth', processed: ProcessedImage | null) => {
+    if (processed) {
+      sendImageToMain(slot, processed)
+    } else {
+      post('clearImage', slot)
+    }
   }
 
   return (
@@ -229,22 +221,22 @@ export default function AuxControlsPage() {
             onPauseToggle={handlePauseToggle}
             onReset={handleReset}
             currentImage={textureUrl}
-            onImageChange={handlePrimaryImageChange}
+            onImageChange={(image) => handleImageChange('primary', image)}
             secondImage={secondTextureUrl}
-            onSecondImageChange={handleSecondImageChangeLocal}
+            onSecondImageChange={(image) => handleImageChange('secondary', image)}
             thirdImage={thirdTextureUrl}
-            onThirdImageChange={handleThirdImageChangeLocal}
+            onThirdImageChange={(image) => handleImageChange('tertiary', image)}
             fourthImage={fourthTextureUrl}
-            onFourthImageChange={handleFourthImageChangeLocal}
+            onFourthImageChange={(image) => handleImageChange('fourth', image)}
             fifthImage={fifthTextureUrl}
-            onFifthImageChange={handleFifthImageChangeLocal}
+            onFifthImageChange={(image) => handleImageChange('fifth', image)}
             sixthImage={sixthTextureUrl}
-            onSixthImageChange={handleSixthImageChangeLocal}
-            selectedPreset={null}
-            onPresetSelect={() => {}}
-            userPresets={[]}
-            onSavePreset={() => {}}
-            onLoadPreset={() => {}}
+            onSixthImageChange={(image) => handleImageChange('sixth', image)}
+            selectedPreset={selectedPreset}
+            onPresetSelect={handlePresetSelect}
+            userPresets={userPresets}
+            onSavePreset={handlePresetSave}
+            onLoadPreset={handlePresetSelect}
             isSecondPoleEnabled={isSecondPoleEnabled}
             isThirdPoleEnabled={isThirdPoleEnabled}
             isFourthPoleEnabled={isFourthPoleEnabled}

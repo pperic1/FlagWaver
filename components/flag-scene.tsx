@@ -1,7 +1,7 @@
 'use client'
 
-import { Suspense, useMemo, useRef } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, useMemo, useRef, type ComponentRef } from 'react'
+import { Canvas, type CanvasProps } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { ClothMesh } from './cloth-mesh'
 import { Flagpole } from './flagpole'
@@ -10,6 +10,9 @@ import { Hills } from './environment/hills'
 import { Clouds } from './environment/clouds'
 import { SkyDome } from './environment/sky-dome'
 import { ClothParams, FlagPositionCommand, getPoleHeight, FLAG_TOP_CLEARANCE } from '@/lib/cloth-simulation'
+
+type CanvasRendererProps<GL> = GL extends (props: infer Props) => unknown ? Props : never
+type RendererInitProps = CanvasRendererProps<NonNullable<CanvasProps['gl']>>
 
 interface FlagSceneProps {
   params: ClothParams
@@ -165,10 +168,7 @@ export function FlagScene({
   const showFourthPole = isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled
   const showFifthPole = isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled
   const showSixthPole = isSecondPoleEnabled && isThirdPoleEnabled && isFourthPoleEnabled && isFifthPoleEnabled && isSixthPoleEnabled
-  const controlsRef = useRef<{
-    object: { position: { x: number; y: number; z: number } }
-    target: { x: number; y: number; z: number }
-  } | null>(null)
+  const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null)
   const initialView = useMemo(
     () =>
       loadInitialCameraView([
@@ -206,7 +206,7 @@ export function FlagScene({
 
   const createRenderer = useMemo(
     () =>
-      async (props: { canvas: HTMLCanvasElement }) => {
+      async (props: RendererInitProps) => {
         if (typeof navigator !== 'undefined' && 'gpu' in navigator) {
           try {
             const { WebGPURenderer } = await import('three/webgpu')

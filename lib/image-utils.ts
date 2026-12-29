@@ -5,7 +5,100 @@
 
 const MAX_IMAGE_SIZE = 2048 // Max dimension in pixels
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
-const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+export const MAX_PERSISTED_IMAGE_SIZE = 4 * 1024 * 1024
+const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
+
+function isSvgFile(file: File): boolean {
+  return file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
+}
+
+function getSvgRasterSize(svg: Element): { width: number; height: number } {
+  const width = Number.parseFloat(svg.getAttribute('width') ?? '')
+  const height = Number.parseFloat(svg.getAttribute('height') ?? '')
+  const viewBox = (svg.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number)
+  const viewBoxWidth = viewBox.length === 4 ? viewBox[2] : 0
+  const viewBoxHeight = viewBox.length === 4 ? viewBox[3] : 0
+  const aspectRatio = width > 0 && height > 0
+    ? width / height
+    : viewBoxWidth > 0 && viewBoxHeight > 0
+      ? viewBoxWidth / viewBoxHeight
+      : 1
+  const safeAspectRatio = Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 1
+
+  return safeAspectRatio >= 1
+    ? { width: MAX_IMAGE_SIZE, height: Math.max(1, Math.round(MAX_IMAGE_SIZE / safeAspectRatio)) }
+    : { width: Math.max(1, Math.round(MAX_IMAGE_SIZE * safeAspectRatio)), height: MAX_IMAGE_SIZE }
+}
+
+function isSafeEmbeddedImage(value: string): boolean {
+  return /^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(value.trim())
+}
+
+function hasExternalCssUrl(value: string): boolean {
+  return Array.from(value.matchAll(/url\(([^)]*)\)/gi)).some((match) => {
+    const reference = match[1].trim().replace(/^['"]|['"]$/g, '')
+    return !reference.startsWith('#') && !isSafeEmbeddedImage(reference)
+  })
+}
+
+async function processSvgImage(file: File): Promise<ProcessedImage> {
+  const { default: DOMPurify } = await import('dompurify')
+  const markup = DOMPurify.sanitize(await file.text(), {
+    USE_PROFILES: { svg: true, svgFilters: true },
+    ADD_TAGS: ['use'],
+    ADD_ATTR: ['href', 'xlink:href'],
+    ADD_DATA_URI_TAGS: ['image']
+  })
+  const svgDocument = new DOMParser().parseFromString(markup, 'image/svg+xml')
+  const svg = svgDocument.documentElement
+  if (svg.localName !== 'svg' || svgDocument.querySelector('parsererror')) {
+    throw new Error('Invalid SVG image')
+  }
+
+  for (const element of [svg, ...svgDocument.querySelectorAll('*')]) {
+    for (const attribute of Array.from(element.attributes)) {
+      const value = attribute.value.trim()
+      const isLocalReference = value.startsWith('#')
+      const isEmbeddedImage = isSafeEmbeddedImage(value)
+      if ((attribute.localName === 'href' || attribute.localName === 'src') && !isLocalReference && !isEmbeddedImage) {
+        element.removeAttributeNode(attribute)
+      } else if (attribute.localName === 'style' && hasExternalCssUrl(value)) {
+        element.removeAttributeNode(attribute)
+      }
+    }
+  }
+  for (const style of Array.from(svgDocument.querySelectorAll('style'))) {
+    if (hasExternalCssUrl(style.textContent ?? '')) style.remove()
+  }
+
+  const { width, height } = getSvgRasterSize(svg)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Failed to get canvas context')
+
+  const imageSource = URL.createObjectURL(new Blob([
+    new XMLSerializer().serializeToString(svg)
+  ], { type: 'image/svg+xml' }))
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const element = new Image()
+      element.onload = () => resolve(element)
+      element.onerror = () => reject(new Error('Failed to render SVG image'))
+      element.src = imageSource
+    })
+    ctx.drawImage(image, 0, 0, width, height)
+  } finally {
+    URL.revokeObjectURL(imageSource)
+  }
+
+  const dataUrl = canvas.toDataURL('image/png')
+  if (dataUrl.length > MAX_PERSISTED_IMAGE_SIZE) {
+    throw new Error('Processed image is too large to save. Please use a smaller image.')
+  }
+  return { dataUrl, width, height }
+}
 
 export interface ImageValidationResult {
   valid: boolean
@@ -29,10 +122,10 @@ export interface ImageDimensions {
  */
 export function validateImageFile(file: File): ImageValidationResult {
   // Check file type
-  if (!ACCEPTED_TYPES.includes(file.type)) {
+  if (!ACCEPTED_TYPES.includes(file.type) && !isSvgFile(file)) {
     return {
       valid: false,
-      error: `Unsupported file type. Please use PNG, JPG, or WEBP.`
+      error: `Unsupported file type. Please use PNG, JPG, WEBP, or SVG.`
     }
   }
 
@@ -52,74 +145,57 @@ export function validateImageFile(file: File): ImageValidationResult {
  * Returns a data URL suitable for use as a texture
  */
 export async function processImage(file: File): Promise<ProcessedImage> {
-  return new Promise((resolve, reject) => {
+  if (isSvgFile(file)) return processSvgImage(file)
+
+  const imageSource = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
-    
-    reader.onload = (e) => {
-      const img = new Image()
-      img.crossOrigin = 'anonymous'
-      
-      img.onload = () => {
-        let { width, height } = img
-
-        // Check if resizing is needed
-        const needsResize = width > MAX_IMAGE_SIZE || height > MAX_IMAGE_SIZE
-
-        if (needsResize) {
-          // Calculate new dimensions maintaining aspect ratio
-          if (width > height) {
-            height = Math.round((height * MAX_IMAGE_SIZE) / width)
-            width = MAX_IMAGE_SIZE
-          } else {
-            width = Math.round((width * MAX_IMAGE_SIZE) / height)
-            height = MAX_IMAGE_SIZE
-          }
-
-          // Create canvas for resizing
-          const canvas = document.createElement('canvas')
-          canvas.width = width
-          canvas.height = height
-          
-          const ctx = canvas.getContext('2d')
-          if (!ctx) {
-            reject(new Error('Failed to get canvas context'))
-            return
-          }
-
-          // Use high-quality image scaling
-          ctx.imageSmoothingEnabled = true
-          ctx.imageSmoothingQuality = 'high'
-          ctx.drawImage(img, 0, 0, width, height)
-
-          // Preserve alpha channel for PNG/WEBP; only JPEG sources lack it.
-          const hasAlpha = file.type === 'image/png' || file.type === 'image/webp'
-          const dataUrl = hasAlpha
-            ? canvas.toDataURL('image/png')
-            : canvas.toDataURL('image/jpeg', 0.85)
-          resolve({ dataUrl, width, height })
-        } else {
-          // No resizing needed, use original
-          resolve({
-            dataUrl: e.target?.result as string,
-            width,
-            height
-          })
-        }
-      }
-
-      img.onerror = () => {
-        reject(new Error('Failed to load image'))
-      }
-
-      img.src = e.target?.result as string
-    }
-
-    reader.onerror = () => {
-      reject(new Error('Failed to read file'))
-    }
-
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(new Error('Failed to read file'))
     reader.readAsDataURL(file)
   })
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image()
+    image.onload = () => resolve(image)
+    image.onerror = () => reject(new Error('Failed to load image'))
+    image.src = imageSource
+  })
+
+  let { width, height } = img
+  if (width <= 0 || height <= 0) throw new Error('Image has invalid dimensions')
+
+  const longestEdge = Math.max(width, height)
+  const needsResize = longestEdge > MAX_IMAGE_SIZE
+  if (!needsResize) {
+    if (imageSource.length > MAX_PERSISTED_IMAGE_SIZE) {
+      throw new Error('Image is too large to save. Please use a smaller image.')
+    }
+    return { dataUrl: imageSource, width, height }
+  }
+
+  const scale = Math.min(1, MAX_IMAGE_SIZE / longestEdge)
+  width = Math.max(1, Math.round(width * scale))
+  height = Math.max(1, Math.round(height * scale))
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Failed to get canvas context')
+
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, 0, 0, width, height)
+
+  const hasAlpha = file.type === 'image/png' || file.type === 'image/webp'
+  const dataUrl = hasAlpha
+    ? canvas.toDataURL('image/png')
+    : canvas.toDataURL('image/jpeg', 0.85)
+  if (dataUrl.length > MAX_PERSISTED_IMAGE_SIZE) {
+    throw new Error('Processed image is too large to save. Please use a smaller image.')
+  }
+  return { dataUrl, width, height }
 }
 
 /**

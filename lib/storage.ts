@@ -1,4 +1,5 @@
 import { ClothParams, DEFAULT_PARAMS, ClothPreset } from './cloth-simulation'
+import { MAX_PERSISTED_IMAGE_SIZE } from './image-utils'
 
 const STORAGE_KEYS = {
   SETTINGS: 'flag-sim-settings',
@@ -83,9 +84,14 @@ export function loadSettings(): StoredSettings | null {
     const data = localStorage.getItem(STORAGE_KEYS.SETTINGS)
     if (data) {
       const parsed = JSON.parse(data)
+      const params: ClothParams = { ...DEFAULT_PARAMS, ...parsed.params }
+      params.selfCollisionDistance = Math.max(
+        params.selfCollisionDistance,
+        DEFAULT_PARAMS.selfCollisionDistance
+      )
       // Merge with defaults to handle missing fields from older versions
       return {
-        params: { ...DEFAULT_PARAMS, ...parsed.params },
+        params,
         presetName: parsed.presetName,
         secondPoleEnabled: parsed.secondPoleEnabled,
         secondPoleDistance: parsed.secondPoleDistance,
@@ -114,7 +120,7 @@ export function loadSettings(): StoredSettings | null {
 export function saveImage(dataUrl: string, slot: 'primary' | 'secondary' | 'tertiary' | 'fourth' | 'fifth' | 'sixth' = 'primary'): boolean {
   try {
     // Check approximate size (base64 is ~33% larger than binary)
-    if (dataUrl.length > 4 * 1024 * 1024) { // ~4MB limit
+    if (dataUrl.length > MAX_PERSISTED_IMAGE_SIZE) {
       console.warn('Image too large for localStorage')
       return false
     }
@@ -205,6 +211,9 @@ export function clearAllStorage(): void {
     localStorage.removeItem(STORAGE_KEYS.IMAGE)
     localStorage.removeItem(STORAGE_KEYS.IMAGE_SECONDARY)
     localStorage.removeItem(STORAGE_KEYS.IMAGE_TERTIARY)
+    localStorage.removeItem(STORAGE_KEYS.IMAGE_FOURTH)
+    localStorage.removeItem(STORAGE_KEYS.IMAGE_FIFTH)
+    localStorage.removeItem(STORAGE_KEYS.IMAGE_SIXTH)
     localStorage.removeItem(STORAGE_KEYS.PRESET)
     localStorage.removeItem(STORAGE_KEYS.USER_PRESETS)
   } catch (error) {

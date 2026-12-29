@@ -97,7 +97,7 @@ export const DEFAULT_PARAMS: ClothParams = {
   mass: 0.15,
   gravity: 9.81,
   windSpeed: 5,
-  windDirection: 0,
+  windDirection: Math.PI / 2,
   gustAmount: 0.3,
   stretchStiffness: 0.85,
   warpStiffness: 0.9,
@@ -111,9 +111,8 @@ export const DEFAULT_PARAMS: ClothParams = {
   // the cloth body can actually wrap and rest against it instead of clipping
   // through. Tune via the control panel for thicker poles.
   poleRadius: 0.08,
-  // Default self-collision distance: set to minimum 0.02 when collisions are enabled
-  // for tighter contact detection.
-  selfCollisionDistance: 0.02,
+  // Default self-collision distance is about one default mesh-cell spacing.
+  selfCollisionDistance: 0.05,
   seed: 0xC10C0,
 }
 
@@ -172,7 +171,7 @@ const COMPLIANCE_SHEAR   = 2e-2
 const COMPLIANCE_BEND    = 3e-1
 const COMPLIANCE_EPS     = 1e-9
 
-const DEFAULT_STRAIN_LIMIT = 0.02  // 2% max elongation per stretch spring
+const DEFAULT_STRAIN_LIMIT = 0.02  // 2% target elongation per projection pass
 
 // Deterministic PRNG used for the initial 2D mesh perturbation and the
 // constraint-iteration permutation. Avoids Math.random so behaviour is
@@ -324,8 +323,7 @@ export class ClothSimulation {
     const cellY = height / segmentsY
     const minCellSize = Math.min(cellX, cellY)
     
-    // Compute the reference cell size from the default 3x2 flag
-    // (which was used to calibrate the default 0.17 collision distance)
+    // Compute the reference cell size from the default 3x2 flag.
     const refCellX = 3.0 / 70
     const refCellY = 2.0 / 47
     const refMinCellSize = Math.min(refCellX, refCellY)
@@ -559,10 +557,10 @@ export class ClothSimulation {
         const i = y * cols + x
         const i3 = i * 3
         // Neighbour indices, clamped
-        const lx = x > 0        ? i - 1 : i + 1
-        const rx = x < cols - 1 ? i + 1 : i - 1
-        const uy = y > 0        ? i - cols : i + cols
-        const dy = y < rows - 1 ? i + cols : i - cols
+        const lx = x > 0        ? i - 1 : i
+        const rx = x < cols - 1 ? i + 1 : i
+        const uy = y > 0        ? i - cols : i
+        const dy = y < rows - 1 ? i + cols : i
 
         const ex = pos[rx * 3]     - pos[lx * 3]
         const ey = pos[rx * 3 + 1] - pos[lx * 3 + 1]
@@ -840,10 +838,10 @@ export class ClothSimulation {
       if (collide) this.applyPoleAndFloor()
     }
 
-    // --- Strain limiting: hard-clamp stretch elongation ------------------
-    // XPBD with non-zero compliance still allows some elongation under load;
-    // this pass enforces a maximum stretch ratio (default 10%) so the cloth
-    // cannot grow unboundedly even under extreme wind.
+    // --- Strain guard: one-pass stretch projection -----------------------
+    // XPBD with non-zero compliance still allows elongation under load.
+    // Later corrections can move shared particles and re-stretch earlier
+    // springs, so this pass reduces excess but is not a strict global bound.
     const lim = this.params.strainLimit ?? DEFAULT_STRAIN_LIMIT
     if (lim > 0) {
       const maxFactor = 1 + lim
@@ -1174,7 +1172,7 @@ export class ClothSimulation {
    * wind is configured) instead of flailing through several seconds of
    * transient motion when the scene first appears.
    *
-   * Damping is forced to its hard cap (~0.85 per-step velocity retention)
+  * Damping is forced to its hard cap (0.95 per-step velocity retention)
    * for the duration of the warmup so transients decay quickly - with the
    * live damping (~0.988) a flat cloth dropped from rest under gravity
    * still has 50%+ residual velocity after 45 substeps, which is exactly
@@ -1182,9 +1180,7 @@ export class ClothSimulation {
    */
   warmup(steps: number): void {
     const originalDamping = this.params.damping
-    const originalGravity = this.params.gravity
     this.params.damping = 1.0
-    this.params.gravity = originalGravity * 6
     const cols = this.params.segmentsX + 1
     const cornerIdx = this.params.segmentsY * cols + this.params.segmentsX
     const c3i = cornerIdx * 3
@@ -1199,7 +1195,6 @@ export class ClothSimulation {
       `x ${bx0.toFixed(2)}->${bx1.toFixed(2)}, y ${by0.toFixed(2)}->${by1.toFixed(2)}, z=${bz1.toFixed(2)}`
     )
     this.params.damping = originalDamping
-    this.params.gravity = originalGravity
     const n3 = this.particleCount * 3
     for (let i = 0; i < n3; i++) this.prev[i] = this.pos[i]
     this.accumulator = 0

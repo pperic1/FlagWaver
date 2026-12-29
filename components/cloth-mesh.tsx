@@ -184,8 +184,10 @@ export function ClothMesh({ params, textureUrl, isPaused, resetTrigger, raiseCom
       positions[i] += width / 2
     }
 
-    geo.attributes.position.setUsage(THREE.DynamicDrawUsage)
-    geo.attributes.normal.setUsage(THREE.DynamicDrawUsage)
+    const positionAttribute = geo.attributes.position as THREE.BufferAttribute
+    const normalAttribute = geo.attributes.normal as THREE.BufferAttribute
+    positionAttribute.setUsage(THREE.DynamicDrawUsage)
+    normalAttribute.setUsage(THREE.DynamicDrawUsage)
     geo.attributes.position.needsUpdate = true
     geo.attributes.uv.needsUpdate = true
 

@@ -13,6 +13,13 @@ import {
 } from '@/lib/storage'
 import { createPlaceholderTexture, getImageDimensions, ProcessedImage } from '@/lib/image-utils'
 
+const MIN_FLAG_SCALE = 0.5
+const MAX_FLAG_SCALE = 1.25
+
+function clampFlagScale(scale: number): number {
+  return Math.min(MAX_FLAG_SCALE, Math.max(MIN_FLAG_SCALE, scale))
+}
+
 /**
  * Custom hook to manage all flag simulation state
  * Handles persistence to localStorage
@@ -442,27 +449,27 @@ export function useFlagSimulation() {
   }, [])
 
   const updatePrimaryScale = useCallback((scale: number) => {
-    setPrimaryScale(Math.min(1, Math.max(0.5, scale)))
+    setPrimaryScale(clampFlagScale(scale))
   }, [])
 
   const updateSecondaryScale = useCallback((scale: number) => {
-    setSecondaryScale(Math.min(1, Math.max(0.5, scale)))
+    setSecondaryScale(clampFlagScale(scale))
   }, [])
 
   const updateTertiaryScale = useCallback((scale: number) => {
-    setTertiaryScale(Math.min(1, Math.max(0.5, scale)))
+    setTertiaryScale(clampFlagScale(scale))
   }, [])
 
   const updateFourthScale = useCallback((scale: number) => {
-    setFourthScale(Math.min(1, Math.max(0.5, scale)))
+    setFourthScale(clampFlagScale(scale))
   }, [])
 
   const updateFifthScale = useCallback((scale: number) => {
-    setFifthScale(Math.min(1, Math.max(0.5, scale)))
+    setFifthScale(clampFlagScale(scale))
   }, [])
 
   const updateSixthScale = useCallback((scale: number) => {
-    setSixthScale(Math.min(1, Math.max(0.5, scale)))
+    setSixthScale(clampFlagScale(scale))
   }, [])
 
   // Update raise duration

@@ -67,7 +67,7 @@ This repo includes a ready-to-use workflow at [.github/workflows/deploy.yml](.gi
 2. In GitHub: **Settings → Pages → Build and deployment → Source**, choose **GitHub Actions**.
 3. Make sure the repo name matches the `repo` constant in [next.config.mjs](next.config.mjs):
    ```js
-   const repo = 'v0-flag-simulation-app'
+  const repo = 'FlagWaver'
    ```
    If your repo has a different name, update this value — it's used as the `basePath` so assets resolve under `https://<user>.github.io/<repo>/`.
 
@@ -178,4 +178,4 @@ That's why `trailingSlash: true` is set — make sure you haven't removed it.
 That's expected — images are stored in `localStorage` per-browser.
 
 **Build fails with TypeScript errors**
-Type errors are ignored at build time (`ignoreBuildErrors: true`). If you still see a failure, it's a different issue — check the build log.
+Run `pnpm exec tsc --noEmit` locally to inspect type errors. Production builds enforce the TypeScript check.

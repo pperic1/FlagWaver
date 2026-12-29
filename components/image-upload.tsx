@@ -91,7 +91,7 @@ export function ImageUpload({ label = 'Flag Image', currentImage, onImageChange,
   const applyCustomSize = useCallback(() => {
     const parsed = parseFloat(customSizeInput)
     if (isNaN(parsed)) return
-    const clamped = Math.max(10, Math.min(200, parsed))
+    const clamped = Math.max(50, Math.min(125, parsed))
     onScaleChange?.(clamped / 100)
     setCustomSizeInput('')
   }, [customSizeInput, onScaleChange])
@@ -174,7 +174,7 @@ export function ImageUpload({ label = 'Flag Image', currentImage, onImageChange,
                   {isDragging ? 'Drop image here' : 'Click or drag to upload'}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  PNG, JPG, or WEBP
+                  PNG, JPG, WEBP, or SVG
                 </p>
               </div>
             </>
@@ -228,7 +228,7 @@ export function ImageUpload({ label = 'Flag Image', currentImage, onImageChange,
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
         onClick={(e) => {
           e.currentTarget.value = ''
         }}
